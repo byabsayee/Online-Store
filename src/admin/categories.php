@@ -5,8 +5,8 @@ require_admin();
 $pageTitle = 'Categories';
 
 $__rows = db()->query(
-    "SELECT c.*, COUNT(p.id) AS product_count FROM categories c
-     LEFT JOIN products p ON p.category_id = c.id
+    "SELECT c.*, COUNT(pc.product_id) AS product_count FROM categories c
+     LEFT JOIN product_categories pc ON pc.category_id = c.id
      GROUP BY c.id ORDER BY c.sort_order, c.name"
 )->fetchAll();
 

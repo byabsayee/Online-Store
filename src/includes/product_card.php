@@ -19,7 +19,7 @@ $__backorder = $__stock <= 0 && !$__preorder && !empty($p['allow_backorder']);
     <button class="fav-btn js-fav-toggle <?= $__isFav ? 'active' : '' ?>" data-product-id="<?= (int)$p['id'] ?>" aria-label="Save to wishlist" type="button">
       <svg viewBox="0 0 24 24" width="17" height="17" fill="<?= $__isFav ? 'currentColor' : 'none' ?>" stroke="currentColor" stroke-width="2"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.6l-1-1a5.5 5.5 0 0 0-7.8 7.8l1 1L12 21l7.8-7.6 1-1a5.5 5.5 0 0 0 0-7.8z"/></svg>
     </button>
-    <?php if ($__onSale): ?><span class="sale-flag">Sale</span><?php endif; ?>
+    <?php if ($__onSale): ?><span class="sale-flag"><?= e(sale_badge_label($p) ?? 'Sale') ?></span><?php endif; ?>
     <?php if ($__preorder): ?><span class="out-flag" style="background:var(--brass, #a8823c);">Pre-order</span><?php elseif ($__stock <= 0 && !$__backorder): ?><span class="out-flag">Out of stock</span><?php endif; ?>
     <?php if (!empty($p['youtube_url'])): ?>
       <span class="video-flag" title="Video available"><svg viewBox="0 0 24 24" fill="#fff"><path d="M8 5v14l11-7z"/></svg></span>

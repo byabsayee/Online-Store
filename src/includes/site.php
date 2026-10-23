@@ -424,7 +424,7 @@ function page_tokens(): array {
         '{currency}' => e(store_currency_code()), '{contact_extra}' => function_exists('store_contact_extra_html') ? store_contact_extra_html() : '',
         '{fee_zone1}' => e(money(shipcfg('inside'))), '{fee_zone2}' => e(money(shipcfg('suburbs'))), '{fee_zone3}' => e(money(shipcfg('outside'))),
         '{delivery_zones}' => '<ul>' . implode('', $zones) . '</ul>',
-        '{delivery_days}' => implode('–', delivery_days_range()),
+        '{delivery_days}' => implode('–', delivery_days_range()), '{return_days}' => (string) shop_setting_int('pp_return_days', 7, 1, 365),
         '{extra_per_kg}' => e(money(shipcfg('extra_kg'))), '{free_kg}' => e(rtrim(rtrim(number_format(shipcfg('free_kg'), 2, '.', ''), '0'), '.')),
     ];
 }
@@ -595,7 +595,7 @@ function load_sample_catalog(): int {
         [1, 'Sample product four', 'sample-product-four', 'SMP-004', 'A short line about this product.', 'Replace this with a real description.', 560.00, null, 60, 0],
     ];
     $pi = $pdo->prepare('INSERT INTO products (category_id, name, slug, sku, short_desc, description, price, compare_price, stock, is_active, is_featured) VALUES (?,?,?,?,?,?,?,?,?,1,?)');
-    foreach ($items as $it) $pi->execute([$ids[$it[0]], $it[1], $it[2], $it[3], $it[4], $it[5], $it[6], $it[7], $it[8], $it[9]]);
+    foreach ($items as $it) { $pi->execute([$ids[$it[0]], $it[1], $it[2], $it[3], $it[4], $it[5], $it[6], $it[7], $it[8], $it[9]]); product_category_ensure((int) $pdo->lastInsertId(), (int) $ids[$it[0]]); }
     return count($items);
 }
 

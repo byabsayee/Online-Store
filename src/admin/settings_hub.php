@@ -19,6 +19,8 @@ $desc = [
     'ads.php' => 'Google AdSense placement',
     'payment_methods.php' => 'Cash on delivery, bKash, Nagad, bank transfer and more',
     'delivery_tax.php' => 'Delivery zones and fees, weight rules, tax',
+    'cart_discounts.php' => 'Free delivery or a discount when the cart reaches a quantity or amount',
+    'shop_display.php' => 'Sale badge, products per page, payment and returns lines on product pages',
     'erp.php' => 'Connect this store to Byabsayee accounting',
     'preset.php' => 'Export or import your store settings; run the setup wizard again',
 ];

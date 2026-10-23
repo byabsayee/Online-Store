@@ -127,7 +127,7 @@
   function addBtn(label, fn) { var b = el('button', { type: 'button', 'class': 'btn btn-outline btn-sm', text: label }); b.addEventListener('click', fn); return b; }
 
   mount.appendChild(el('div', { 'class': 'opt-block' }, [
-    el('h3', { text: 'Colors' }), el('div', { 'class': 'help', text: 'Give each color a swatch and/or a photo — the main picture switches to it when chosen. "Extra price" is added to the base price (leave empty for none).' }),
+    el('h3', { text: 'Colors' }), el('div', { 'class': 'help', text: 'Give each color a swatch and/or a main photo plus more photos — the product gallery switches to that color\'s photos when it is chosen. "Extra price" is added to the base price (leave empty for none).' }),
     colorList, addBtn('+ Add color', function () { addColor({}); refreshCombos(); focusLast(colorList); })
   ]));
   mount.appendChild(el('div', { 'class': 'opt-block' }, [
@@ -169,8 +169,45 @@
     return holder;
   }
 
+  /* Extra photos of one color / size / customization: the ones already saved (removable) + new files.
+     Row identity travels as <kind>_rid[] so the server can match files to rows even after rows were removed. */
+  function extraPhotos(kind, o) {
+    var wrap = el('details', { 'class': 'opt-more opt-extra' });
+    var existing = (o.extra || []).slice();
+    var sum = el('summary', { text: '' });
+    var grid = el('div', { 'class': 'extra-grid' });
+    var file = el('input', { type: 'file', name: kind + '_extra[' + o.rid + '][]', accept: 'image/jpeg,image/png,image/webp,image/gif', multiple: 'multiple' });
+    var addLbl = el('label', { 'class': 'extra-add', text: '＋ Add photos' }, [file]);
+    var rid = el('input', { type: 'hidden', name: kind + '_rid[]', value: o.rid });
+    function count() { return grid.querySelectorAll('.extra-tile').length; }
+    function refresh() { sum.textContent = 'More photos for this ' + (kind === 'custom' ? 'customization' : kind) + ' (' + count() + ') — shown in the gallery when it is selected'; }
+    function addExisting(path) {
+      var hid = el('input', { type: 'hidden', name: kind + '_extra_existing[' + o.rid + '][]', value: path });
+      var rm = el('button', { type: 'button', 'class': 'extra-rm', title: 'Remove this photo', text: '×' });
+      var tile = el('div', { 'class': 'extra-tile' }, [el('img', { src: path, alt: '' }), hid, rm]);
+      rm.addEventListener('click', function () { tile.remove(); refresh(); });
+      grid.appendChild(tile);
+    }
+    existing.forEach(addExisting);
+    var fresh = el('div', { 'class': 'extra-fresh' });
+    file.addEventListener('change', function () {
+      fresh.innerHTML = '';
+      Array.prototype.forEach.call(file.files, function (f) {
+        var im = el('img', { alt: '' }); im.src = URL.createObjectURL(f);
+        fresh.appendChild(el('div', { 'class': 'extra-tile is-new-tile' }, [im]));
+      });
+      refresh();
+      document.dispatchEvent(new CustomEvent('files:changed'));
+    });
+    wrap.appendChild(sum); wrap.appendChild(rid);
+    wrap.appendChild(el('div', { 'class': 'extra-body' }, [grid, fresh, addLbl]));
+    if (existing.length) wrap.open = true;
+    refresh();
+    return wrap;
+  }
+
   function addColor(c) {
-    var o = { rid: nextRid(), name: c.name || '', swatch: c.swatch || '', image: c.image || '', delta: c.delta || '' };
+    var o = { rid: nextRid(), name: c.name || '', swatch: c.swatch || '', image: c.image || '', delta: c.delta || '', extra: c.extra || [] };
     var picker = el('input', { type: 'color', title: 'Swatch color (optional)', value: o.swatch || '#cccccc', style: o.swatch ? '' : 'opacity:.45' });
     var hidden = el('input', { type: 'hidden', name: 'color_swatch[]', value: o.swatch });
     picker.addEventListener('input', function () { hidden.value = picker.value; picker.style.opacity = ''; });
@@ -178,7 +215,7 @@
     name.addEventListener('input', function () { o.name = name.value.trim(); refreshCombos(); });
     var rm = el('button', { type: 'button', 'class': 'rm', title: 'Remove color', text: '×' });
     rm.addEventListener('click', function () { colors = colors.filter(function (x) { return x !== o; }); row.remove(); refreshCombos(); });
-    var row = el('div', { 'class': 'opt-row color' }, [el('div', {}, [picker, hidden]), name, priceField('color_delta[]', o), imgPicker('color', o), rm]);
+    var row = el('div', { 'class': 'opt-row color' }, [el('div', {}, [picker, hidden]), name, priceField('color_delta[]', o), imgPicker('color', o), rm, extraPhotos('color', o)]);
     colors.push(o); colorList.appendChild(row);
     return o;
   }
@@ -191,7 +228,7 @@
   function baseVal(id) { var e = document.getElementById(id); return e && e.value ? e.value : ''; }
 
   function addSize(s) {
-    var o = { rid: nextRid(), name: s.name || '', image: s.image || '', delta: s.delta || '', weight: s.weight, h: s.h, w: s.w, d: s.d };
+    var o = { rid: nextRid(), name: s.name || '', image: s.image || '', extra: s.extra || [], delta: s.delta || '', weight: s.weight, h: s.h, w: s.w, d: s.d };
     var name = el('input', { type: 'text', name: 'size_name[]', value: o.name, placeholder: 'e.g. Large', maxlength: 60, 'aria-label': 'Size name' });
     name.addEventListener('input', function () { o.name = name.value.trim(); refreshCombos(); });
     var rm = el('button', { type: 'button', 'class': 'rm', title: 'Remove size', text: '×' });
@@ -209,7 +246,7 @@
     if (hasDims) more.open = true;
     var row = el('div', { 'class': 'opt-row size' }, [
       el('div', {}, [el('span', { 'class': 'mini-label', text: 'Size name' }), name]),
-      priceField('size_delta[]', o), imgPicker('size', o), rm, more
+      priceField('size_delta[]', o), imgPicker('size', o), rm, more, extraPhotos('size', o)
     ]);
     sizes.push(o); sizeList.appendChild(row);
     return o;
@@ -221,7 +258,7 @@
   var customEmpty = el('div', { 'class': 'combo-empty', text: 'No customization yet — shoppers buy the product as it is.' });
   function syncCustomEmpty() { customEmpty.style.display = customs.length ? 'none' : ''; }
   function addCustom(c) {
-    var o = { rid: nextRid(), name: c.name || '', note: c.note || '', delta: c.delta || '', image: c.image || '' };
+    var o = { rid: nextRid(), name: c.name || '', note: c.note || '', delta: c.delta || '', image: c.image || '', extra: c.extra || [] };
     var name = el('input', { type: 'text', name: 'custom_name[]', value: o.name, placeholder: 'e.g. Name engraving', maxlength: 80, 'aria-label': 'Customization name' });
     var note = el('input', { type: 'text', name: 'custom_note[]', value: o.note, placeholder: 'e.g. Up to 12 letters — add details in the order note', maxlength: 255, 'aria-label': 'Short note' });
     var rm = el('button', { type: 'button', 'class': 'rm', title: 'Remove this customization', text: '×' });
@@ -229,7 +266,7 @@
     var row = el('div', { 'class': 'opt-row custom' }, [
       el('div', {}, [el('span', { 'class': 'mini-label', text: 'Choice name' }), name]),
       el('div', {}, [el('span', { 'class': 'mini-label', text: 'Note for shoppers (optional)' }), note]),
-      priceField('custom_delta[]', o, 0), imgPicker('custom', o), rm
+      priceField('custom_delta[]', o, 0), imgPicker('custom', o), rm, extraPhotos('custom', o)
     ]);
     customs.push(o); customList.appendChild(row); syncCustomEmpty();
     return o;
@@ -320,4 +357,37 @@
     comboState[key(c, s)] = { id: v.id || '', sku: v.sku || '', delta: v.delta || 0, stock: v.stock || 0, active: v.active === 0 ? 0 : 1 };
   });
   refreshCombos();
+})();
+
+/* ===== Product form extras: bulk-discount rows + upload limit guard ===== */
+(function () {
+  var form = document.getElementById('productForm');
+  if (!form) return;
+
+  // Bulk discount levels
+  var wrap = document.getElementById('qtyTiers'), tpl = document.getElementById('tierTpl'), add = document.getElementById('addTier');
+  if (wrap && tpl && add) {
+    add.addEventListener('click', function () { wrap.appendChild(tpl.content.cloneNode(true)); var i = wrap.querySelector('.tier-row:last-child .tier-qty'); if (i) i.focus(); });
+    wrap.addEventListener('click', function (e) { var b = e.target.closest('[data-tier-rm]'); if (b) b.closest('.tier-row').remove(); });
+  }
+
+  // Warn before sending more files / bytes than the server accepts (it would silently drop the extras).
+  var maxFiles = parseInt(form.getAttribute('data-max-files'), 10) || 0, maxBytes = parseInt(form.getAttribute('data-max-bytes'), 10) || 0;
+  var perFile = 5 * 1024 * 1024;
+  function tally() {
+    var n = 0, bytes = 0, big = null;
+    Array.prototype.forEach.call(form.querySelectorAll('input[type=file]'), function (inp) {
+      Array.prototype.forEach.call(inp.files || [], function (f) { n++; bytes += f.size; if (f.size > perFile && !big) big = f.name; });
+    });
+    return { n: n, bytes: bytes, big: big };
+  }
+  form.addEventListener('submit', function (e) {
+    var t = tally(), field = document.getElementById('filesExpected');
+    if (field) field.value = String(t.n);
+    var msg = '';
+    if (t.big) msg = '"' + t.big + '" is larger than 5 MB. Please choose a smaller photo.';
+    else if (maxFiles && t.n > maxFiles) msg = 'You chose ' + t.n + ' photos but the server accepts ' + maxFiles + ' per save. Save now with fewer photos, then add the rest.';
+    else if (maxBytes && t.bytes > maxBytes * 0.95) msg = 'The photos add up to ' + Math.round(t.bytes / 1048576) + ' MB, more than the ' + Math.round(maxBytes / 1048576) + ' MB the server accepts per save. Add them in two saves.';
+    if (msg) { e.preventDefault(); window.alert(msg); }
+  }, true);
 })();

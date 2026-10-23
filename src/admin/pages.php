@@ -86,7 +86,7 @@ if ($editSlug === 'home'):
     </div>
     <div id="rte" class="rte prose" contenteditable="true"><?= $body ?></div>
     <textarea name="body_html" id="body_html" hidden></textarea>
-    <p class="help">Placeholders fill in by themselves and update when your store details change: <code>{store_name}</code> <code>{store_email}</code> <code>{store_phone}</code> <code>{store_address}</code> <code>{updated}</code> <code>{currency}</code> <code>{delivery_days}</code> <code>{delivery_zones}</code> <code>{free_kg}</code> <code>{extra_per_kg}</code>. The starter wording is a generic sample, not legal advice — please review it for your country and business.</p>
+    <p class="help">Placeholders fill in by themselves and update when your store details change: <code>{store_name}</code> <code>{store_email}</code> <code>{store_phone}</code> <code>{store_address}</code> <code>{updated}</code> <code>{currency}</code> <code>{delivery_days}</code> <code>{return_days}</code> <code>{delivery_zones}</code> <code>{free_kg}</code> <code>{extra_per_kg}</code>. The starter wording is a generic sample, not legal advice — please review it for your country and business.</p>
   </div>
   <details style="margin-bottom:14px;"><summary style="cursor:pointer;font-weight:600;">Search engines &amp; link previews <span class="muted" style="font-weight:400;">(optional)</span></summary>
     <?php $seoP = site_page_seo($editSlug); ?>

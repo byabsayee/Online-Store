@@ -72,7 +72,7 @@ return [
 
 'refund-policy' => '<p>Last updated: {updated}. We want you to be happy with what you buy from {store_name}.</p>
 <h2>Returns</h2>
-<p>If something is wrong, contact us within 7 days of receiving your order at <a href="mailto:{store_email}">{store_email}</a> with your order number. Items must be unused and in their original packaging.</p>
+<p>If something is wrong, contact us within {return_days} days of receiving your order at <a href="mailto:{store_email}">{store_email}</a> with your order number. Items must be unused and in their original packaging.</p>
 <h2>Damaged or wrong items</h2>
 <p>If your item arrives damaged or is not what you ordered, tell us as soon as possible and we will repair, replace or refund it.</p>
 <h2>Refunds</h2>

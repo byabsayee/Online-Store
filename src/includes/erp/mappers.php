@@ -143,6 +143,7 @@ class ErpMapProduct extends ErpMap {
                 ->execute([$cat, self::str($f['name'], 180), self::uniqueSlug('products', (string) $f['name']), self::str($f['sku'] ?? null, 60), self::decimal($f['price']),
                     isset($f['compare_price']) ? self::decimal($f['compare_price']) : null, max(1, (int) ($f['weight_grams'] ?? 300)), self::bool($f['is_active'] ?? true)]);
             $id = (int) $pdo->lastInsertId();
+            product_category_ensure($id, $cat ? (int) $cat : null);
             $os = $ctx['event']['payload']['opening_stock']['product'] ?? null;
             if (is_numeric($os) && (int) $os > 0) erp_stock_change($id, null, (int) $os, 'purchase', 'sync', null, 'book', 'Opening balance from the book');
             return $id;
@@ -155,6 +156,7 @@ class ErpMapProduct extends ErpMap {
         if (isset($f['is_active'])) { $set[] = 'is_active = ?'; $v[] = self::bool($f['is_active']); }
         if (array_key_exists('category_uuid', $f)) { $set[] = 'category_id = ?'; $v[] = $cat; }
         if ($set) { $v[] = $id; $pdo->prepare('UPDATE products SET ' . implode(', ', $set) . ' WHERE id = ?')->execute($v); }
+        if (array_key_exists('category_uuid', $f) && $cat) product_category_ensure($id, (int) $cat);
         return $id;
     }
 }

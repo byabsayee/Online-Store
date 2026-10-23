@@ -22,6 +22,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $kidIds = $kids->fetchAll(PDO::FETCH_COLUMN);
         db()->prepare('UPDATE categories SET parent_id = NULL WHERE parent_id = ?')->execute([$id]);
         db()->prepare('DELETE FROM categories WHERE id = ?')->execute([$id]);
+        // Products that lost their main category but still sit in other groups get one of those as the new main.
+        db()->exec('UPDATE products p SET p.category_id = (SELECT MIN(pc.category_id) FROM product_categories pc WHERE pc.product_id = p.id) WHERE p.category_id IS NULL');
         foreach ($kidIds as $kid) erp_emit('category', (int) $kid, 'auto');
         if ($gone !== false) admin_log('category.delete', 'Deleted category "' . $gone . '"', 'category', $id);
         flash_set('success', 'Category deleted.');

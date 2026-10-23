@@ -211,15 +211,60 @@
   });
 
   /* -------------------------------------------------------- gallery ---- */
-  document.querySelectorAll('.gallery-thumbs img').forEach(function (thumb) {
-    thumb.addEventListener('click', function () {
-      var main = document.querySelector('.gallery-main img');
-      if (!main) return;
-      main.src = thumb.getAttribute('data-full') || thumb.src;
-      document.querySelectorAll('.gallery-thumbs img').forEach(function (t) { t.classList.remove('active'); });
-      thumb.classList.add('active');
-    });
-  });
+  // One gallery object: product.js calls StoreGallery.set([...urls]) when a color / size / customization is
+  // chosen, which rebuilds the thumbnails, resets the big photo and the "2 / 5" counter.
+  (function () {
+    var box = document.querySelector('.gallery-main'), main = box && box.querySelector('img'), strip = document.querySelector('.gallery-thumbs');
+    if (!box || !main) return;
+    var list = [], idx = 0, counter = null;
+    function thumbs() { return strip ? Array.prototype.slice.call(strip.querySelectorAll('img')) : []; }
+    function updateUi() {
+      thumbs().forEach(function (t, k) { t.classList.toggle('active', k === idx); });
+      if (!counter) { counter = document.createElement('span'); counter.className = 'gallery-count'; box.appendChild(counter); }
+      counter.hidden = list.length < 2;
+      counter.textContent = (idx + 1) + ' / ' + list.length;
+    }
+    function show(i, scroll) {
+      if (!list.length) return;
+      idx = (i + list.length) % list.length;
+      var target = list[idx];
+      if (main.getAttribute('src') !== target) {
+        main.classList.add('is-swapping');
+        var pre = new Image(), done = function () { main.setAttribute('src', target); main.classList.remove('is-swapping'); };
+        pre.onload = done; pre.onerror = done; pre.src = target;
+      }
+      updateUi();
+      if (scroll) { var t = thumbs()[idx]; if (t && t.scrollIntoView) t.scrollIntoView({ block: 'nearest', inline: 'center', behavior: 'smooth' }); }
+    }
+    function build(urls) {
+      list = urls.slice();
+      if (strip) {
+        strip.innerHTML = '';
+        list.forEach(function (u, k) {
+          var im = document.createElement('img'); im.src = u; im.setAttribute('data-full', u); im.alt = '';
+          im.addEventListener('click', function () { show(k, false); });
+          strip.appendChild(im);
+        });
+        strip.hidden = list.length < 2;
+      }
+    }
+    // Start from whatever the server rendered.
+    var first = thumbs().map(function (t) { return t.getAttribute('data-full') || t.src; });
+    list = first.length ? first : [main.getAttribute('src')];
+    thumbs().forEach(function (t, k) { t.addEventListener('click', function () { show(k, false); }); });
+    updateUi();
+    // Swipe between photos.
+    var gx = null, gy = null;
+    box.addEventListener('touchstart', function (e) { gx = e.touches[0].clientX; gy = e.touches[0].clientY; }, { passive: true });
+    box.addEventListener('touchend', function (e) {
+      if (gx === null || list.length < 2) return;
+      var dx = e.changedTouches[0].clientX - gx, dy = Math.abs(e.changedTouches[0].clientY - gy);
+      gx = null;
+      if (Math.abs(dx) < 45 || dy > 60) return;
+      show(idx + (dx < 0 ? 1 : -1), true);
+    }, { passive: true });
+    window.StoreGallery = { set: function (urls) { if (!urls || !urls.length) return; build(urls); show(0, false); }, show: show };
+  })();
 
   /* ------------------------------------------------------ day / night --- */
   var themeBtns = document.querySelectorAll('[data-theme-toggle]');
@@ -283,30 +328,6 @@
     if (anchor && 'IntersectionObserver' in window) {
       new IntersectionObserver(function (en) { buyBar.classList.toggle('show', !en[0].isIntersecting); }, { threshold: 0 }).observe(anchor);
     } else { buyBar.classList.add('show'); }
-  }
-
-  /* Gallery: swipe between photos and show "2 / 5". */
-  var galMain = document.querySelector('.gallery-main');
-  var galThumbs = Array.prototype.slice.call(document.querySelectorAll('.gallery-thumbs img'));
-  if (galMain && galThumbs.length > 1) {
-    var counter = document.createElement('span');
-    counter.className = 'gallery-count';
-    galMain.appendChild(counter);
-    var galIndex = function () { var i = galThumbs.findIndex(function (t) { return t.classList.contains('active'); }); return i < 0 ? 0 : i; };
-    var galSync = function () { counter.textContent = (galIndex() + 1) + ' / ' + galThumbs.length; };
-    galThumbs.forEach(function (t) { t.addEventListener('click', function () { setTimeout(galSync, 0); }); });
-    var gx = null, gy = null;
-    galMain.addEventListener('touchstart', function (e) { gx = e.touches[0].clientX; gy = e.touches[0].clientY; }, { passive: true });
-    galMain.addEventListener('touchend', function (e) {
-      if (gx === null) return;
-      var dx = e.changedTouches[0].clientX - gx, dy = Math.abs(e.changedTouches[0].clientY - gy);
-      gx = null;
-      if (Math.abs(dx) < 45 || dy > 60) return;
-      var n = (galIndex() + (dx < 0 ? 1 : -1) + galThumbs.length) % galThumbs.length;
-      galThumbs[n].click();
-      galThumbs[n].scrollIntoView({ block: 'nearest', inline: 'center', behavior: 'smooth' });
-    }, { passive: true });
-    galSync();
   }
 
   /* ------------------------------------------------------- coupon box --- */

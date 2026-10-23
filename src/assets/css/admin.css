@@ -428,3 +428,22 @@ details.more[open] > summary::before { content: '−'; }
   .savebar { left: 0; }
 }
 @media (max-width: 520px) { .field-row, .field-row.cols-3, .field-row.cols-4 { grid-template-columns: 1fr; } }
+
+/* --- per-option photo galleries, categories picker, bulk discount rows --- */
+.opt-row .opt-extra { grid-column: 1 / -1; }
+.extra-body { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 10px; }
+.extra-grid, .extra-fresh { display: contents; }
+.extra-tile { position: relative; width: 56px; height: 56px; }
+.extra-tile img { width: 56px; height: 56px; object-fit: cover; border-radius: 6px; border: 1px solid var(--line); }
+.extra-tile.is-new-tile img { border-style: dashed; }
+.extra-rm { position: absolute; top: -6px; right: -6px; width: 20px; height: 20px; border-radius: 50%; border: 0; background: var(--rust); color: #fff; cursor: pointer; font-size: .8rem; line-height: 1; padding: 0; }
+.extra-add { display: inline-flex; align-items: center; height: 56px; padding: 0 14px; border: 1px dashed var(--line); border-radius: 6px; cursor: pointer; font-size: .78rem; font-weight: 600; color: var(--accent-text); }
+.opt-row .extra-add input[type=file] { display: none; }
+.cat-pick { max-height: 260px; overflow: auto; border: 1px solid var(--line); border-radius: 8px; padding: 6px 10px; background: #fff; }
+.cat-pick-row { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 3px 0; }
+.cat-pick .cat-main { font-size: .72rem; color: var(--ink-faint); white-space: nowrap; display: inline-flex; gap: 4px; align-items: center; }
+.tier-row { display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: center; padding: 8px 0; border-bottom: 1px dashed var(--line); }
+.tier-row input { width: 90px; padding: 7px 9px; border: 1px solid var(--line); border-radius: 6px; font: inherit; }
+.tier-row select { padding: 7px 9px; border: 1px solid var(--line); border-radius: 6px; font: inherit; }
+.tier-row .rm { border: 0; background: transparent; cursor: pointer; font-size: 1.1rem; color: var(--ink-faint); }
+#addTier { margin-top: 12px; }

@@ -401,7 +401,8 @@ function cart_items(): array {
         $r['variant_label'] = $label !== '' ? $label : null;
     }
     unset($r);
-    return $rows;
+    // Quantity discounts ("buy 3 of the same product, save 10%") change the unit price here, so the cart, checkout and orders agree.
+    return apply_qty_discounts($rows);
 }
 
 function cart_count(): int {
@@ -424,15 +425,26 @@ function cart_count(): int {
 function cart_totals(): array {
     $items = cart_items();
     $subtotal = 0.0;
+    $listSubtotal = 0.0;
     $weightGrams = 0;
+    $qty = 0;
     foreach ($items as $it) {
         $subtotal += $it['price'] * $it['quantity'];
+        $listSubtotal += ($it['list_price'] ?? $it['price']) * $it['quantity'];
         $weightGrams += (int) $it['weight_grams'] * (int) $it['quantity'];
+        $qty += (int) $it['quantity'];
     }
+    $rules = cart_rules_result($qty, $subtotal);
     return [
         'items' => $items,
         'subtotal' => $subtotal,
+        'list_subtotal' => $listSubtotal,
         'weight_grams' => $weightGrams,
+        'qty' => $qty,
+        'cart_discount' => min($subtotal, $rules['discount']),
+        'cart_discount_label' => $rules['label'],
+        'free_shipping' => $rules['free_shipping'],
+        'next_reward' => $rules['next'],
     ];
 }
 
@@ -994,6 +1006,7 @@ require_once __DIR__ . '/branding.php';
 require_once __DIR__ . '/site.php';
 require_once __DIR__ . '/admin_log.php';
 require_once __DIR__ . '/coupons.php';
+require_once __DIR__ . '/catalog.php';
 require_once __DIR__ . '/reviews.php';
 require_once __DIR__ . '/staff.php';
 require_once __DIR__ . '/erp/reconcile.php';

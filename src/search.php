@@ -4,17 +4,13 @@ require_once __DIR__ . '/includes/auth.php';
 
 $q = trim($_GET['q'] ?? '');
 $featuredOnly = !empty($_GET['featured']);
-$sort = $_GET['sort'] ?? 'relevance';
-$sortSql = match ($sort) {
-    'price_asc' => 'p.price ASC',
-    'price_desc' => 'p.price DESC',
-    'newest' => 'p.created_at DESC',
-    'name' => 'p.name ASC',
-    default => $q !== '' ? 'relevance DESC' : 'p.created_at DESC',
-};
+$sorts = ($q !== '' ? ['relevance' => 'Best match'] : []) + BROWSE_SORTS;
+$sort = isset($sorts[$_GET['sort'] ?? '']) ? $_GET['sort'] : ($q !== '' ? 'relevance' : 'newest');
+$sortSql = browse_sort_sql($sort, $q !== '' ? 'relevance DESC' : 'p.created_at DESC');
 
-$perPage = 12;
-$page = max(1, (int)($_GET['page'] ?? 1));
+$f = browse_params();
+$perPage = $f['per'];
+$page = $f['page'];
 $offset = ($page - 1) * $perPage;
 
 $where = ['p.is_active = 1'];
@@ -33,12 +29,16 @@ if ($q !== '') {
 if ($featuredOnly) {
     $where[] = 'p.is_featured = 1';
 }
+[$fw, $fp] = browse_filter_sql($f);
+$where = array_merge($where, $fw);
+$params = array_merge($params, $fp);
 $whereSql = implode(' AND ', $where);
 
 $countStmt = db()->prepare("SELECT COUNT(*) FROM products p LEFT JOIN categories c ON c.id = p.category_id WHERE $whereSql");
 $countStmt->execute($params);
 $total = (int) $countStmt->fetchColumn();
 $totalPages = max(1, (int) ceil($total / $perPage));
+if ($page > $totalPages) { $page = $totalPages; $offset = ($page - 1) * $perPage; }
 
 $stmt = db()->prepare(
     "SELECT p.*, c.name AS category_name, ($rankSql) AS relevance" . PRODUCT_LIST_EXTRA . "
@@ -47,13 +47,14 @@ $stmt = db()->prepare(
 );
 $stmt->execute(array_merge($rankParams, $params));
 $products = $stmt->fetchAll();
+$catChoices = array_values(array_filter(category_flat_for_select(), fn ($c) => !empty($c['is_active'])));
 
 $__user = current_user();
 $__favIds = $__user ? favorite_ids_for_user($__user['id']) : [];
 $pageTitle = $q !== '' ? 'Search: ' . $q : ($featuredOnly ? 'Featured products' : 'All products');
 require __DIR__ . '/includes/header.php';
 
-$qsBase = 'q=' . urlencode($q) . ($featuredOnly ? '&featured=1' : '') . '&sort=' . urlencode($sort);
+$hiddenKeep = ['q' => $q] + ($featuredOnly ? ['featured' => 1] : []);
 ?>
 
 <div class="page-header wrap">
@@ -62,20 +63,7 @@ $qsBase = 'q=' . urlencode($q) . ($featuredOnly ? '&featured=1' : '') . '&sort='
 </div>
 
 <div class="wrap">
-  <div class="filter-bar">
-    <span class="count"><?= $total ?> product<?= $total === 1 ? '' : 's' ?> found</span>
-    <form method="get">
-      <input type="hidden" name="q" value="<?= e($q) ?>">
-      <?php if ($featuredOnly): ?><input type="hidden" name="featured" value="1"><?php endif; ?>
-      <select name="sort" onchange="this.form.submit()">
-        <?php if ($q !== ''): ?><option value="relevance" <?= $sort === 'relevance' ? 'selected' : '' ?>>Best match</option><?php endif; ?>
-        <option value="newest" <?= $sort === 'newest' ? 'selected' : '' ?>>Newest</option>
-        <option value="price_asc" <?= $sort === 'price_asc' ? 'selected' : '' ?>>Price: low to high</option>
-        <option value="price_desc" <?= $sort === 'price_desc' ? 'selected' : '' ?>>Price: high to low</option>
-        <option value="name" <?= $sort === 'name' ? 'selected' : '' ?>>Name: A–Z</option>
-      </select>
-    </form>
-  </div>
+  <?php browse_controls($f, $sort, $sorts, $hiddenKeep, $catChoices, $total, 'found'); ?>
 
   <?php if ($products): ?>
     <?= ad_slot('category_top') ?>
@@ -90,14 +78,7 @@ $qsBase = 'q=' . urlencode($q) . ($featuredOnly ? '&featured=1' : '') . '&sort='
     </div>
   <?php endif; ?>
 
-  <?php if ($totalPages > 1): ?>
-    <div class="pagination">
-      <?php for ($i = 1; $i <= $totalPages; $i++): ?>
-        <?php if ($i === $page): ?><span class="current"><?= $i ?></span>
-        <?php else: ?><a href="?<?= $qsBase ?>&page=<?= $i ?>"><?= $i ?></a><?php endif; ?>
-      <?php endfor; ?>
-    </div>
-  <?php endif; ?>
+  <?php browse_pager($page, $totalPages, fn ($i) => '?' . http_build_query($hiddenKeep + ['sort' => $sort]) . ($f ? '&' . browse_query($f, ['page' => $i]) : '')); ?>
 </div>
 
 <?php require __DIR__ . '/includes/footer.php'; ?>

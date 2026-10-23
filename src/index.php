@@ -28,8 +28,8 @@ $categoriesWithCount = db()->query(
 foreach ($categoriesWithCount as &$__c) {
     $__ids = category_descendant_ids((int) $__c['id']);
     $__in = implode(',', array_fill(0, count($__ids), '?'));
-    $__cs = db()->prepare("SELECT COUNT(*) FROM products WHERE category_id IN ($__in) AND is_active = 1");
-    $__cs->execute($__ids);
+    $__cs = db()->prepare("SELECT COUNT(*) FROM products p WHERE p.is_active = 1 AND (p.category_id IN ($__in) OR EXISTS (SELECT 1 FROM product_categories hpc WHERE hpc.product_id = p.id AND hpc.category_id IN ($__in)))");
+    $__cs->execute(array_merge($__ids, $__ids));
     $__c['product_count'] = (int) $__cs->fetchColumn();
 }
 unset($__c);

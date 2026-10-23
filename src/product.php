@@ -29,14 +29,26 @@ if ($product['image_main']) {
 $gallery = array_values(array_unique($gallery));
 if (!$gallery) { $gallery = [null]; }
 
-$relStmt = db()->prepare(
-    "SELECT p.*, c.name AS category_name" . PRODUCT_LIST_EXTRA . " FROM products p
-     LEFT JOIN categories c ON c.id = p.category_id
-     WHERE p.category_id = ? AND p.id != ? AND p.is_active = 1
-     ORDER BY RAND() LIMIT 4"
-);
-$relStmt->execute([$product['category_id'], $product['id']]);
-$related = $relStmt->fetchAll();
+// Related products: anything sharing at least one of this product's categories.
+$productCats = product_categories_for((int) $product['id']);
+$relCatIds = array_map('intval', array_column($productCats, 'id'));
+if (!$relCatIds && $product['category_id']) $relCatIds = [(int) $product['category_id']];
+$related = [];
+if ($relCatIds) {
+    $relStmt = db()->prepare(
+        "SELECT p.*, c.name AS category_name" . PRODUCT_LIST_EXTRA . " FROM products p
+         LEFT JOIN categories c ON c.id = p.category_id
+         WHERE p.id != ? AND p.is_active = 1
+           AND EXISTS (SELECT 1 FROM product_categories rpc WHERE rpc.product_id = p.id AND rpc.category_id IN (" . implode(',', array_fill(0, count($relCatIds), '?')) . "))
+         ORDER BY RAND() LIMIT 4"
+    );
+    $relStmt->execute(array_merge([$product['id']], $relCatIds));
+    $related = $relStmt->fetchAll();
+}
+$qtyTiers = product_qty_tiers((int) $product['id']);
+$optImgs = option_extra_images_for((int) $product['id']);
+// A color's / size's / customization's own gallery: its main photo first, then its extra photos.
+$optGallery = fn (?string $main, array $extra) => array_map('product_image_src', array_values(array_unique(array_filter(array_merge([$main], $extra)))));
 
 $variants = product_variants_for((int) $product['id']);
 $options = product_options_for((int) $product['id']);
@@ -63,17 +75,19 @@ $pickerData = [
     'symbol' => store_currency_symbol(),
     'basePrice' => (float) $product['price'],
     'base' => [
-        'weight' => (int) $product['weight_grams'],
+        'weight' => (int) ($product['weight_grams'] ?? 0),
         'h' => $product['height_mm'] !== null ? (int) $product['height_mm'] : null,
         'w' => $product['width_mm'] !== null ? (int) $product['width_mm'] : null,
         'd' => $product['depth_mm'] !== null ? (int) $product['depth_mm'] : null,
         'stock' => $pubStock((int) $product['stock']),
         'image' => product_image_src($gallery[0]),
     ],
-    'colors' => array_map(fn ($o) => ['name' => $o['name'], 'image' => $o['image'] ?: null, 'delta' => (float) ($o['price_delta'] ?? 0)], $colorOpts),
-    'customs' => array_map(fn ($c) => ['id' => (int) $c['id'], 'name' => $c['name'], 'note' => $c['note'] ?: null, 'image' => $c['image'] ?: null, 'delta' => (float) $c['price_delta']], $customOpts),
+    'gallery' => array_map('product_image_src', $gallery),
+    'tiers' => $qtyTiers,
+    'colors' => array_map(fn ($o) => ['name' => $o['name'], 'image' => $o['image'] ?: null, 'gallery' => $optGallery($o['image'] ?: null, $optImgs['color'][$o['name']] ?? []), 'delta' => (float) ($o['price_delta'] ?? 0)], $colorOpts),
+    'customs' => array_map(fn ($c) => ['id' => (int) $c['id'], 'name' => $c['name'], 'note' => $c['note'] ?: null, 'image' => $c['image'] ?: null, 'gallery' => $optGallery($c['image'] ?: null, $optImgs['custom'][$c['name']] ?? []), 'delta' => (float) $c['price_delta']], $customOpts),
     'sizes' => array_map(fn ($o) => [
-        'name' => $o['name'], 'image' => $o['image'] ?: null, 'delta' => (float) ($o['price_delta'] ?? 0),
+        'name' => $o['name'], 'image' => $o['image'] ?: null, 'gallery' => $optGallery($o['image'] ?: null, $optImgs['size'][$o['name']] ?? []), 'delta' => (float) ($o['price_delta'] ?? 0),
         'weight' => $o['weight_grams'] !== null ? (int) $o['weight_grams'] : null,
         'h' => $o['height_mm'] !== null ? (int) $o['height_mm'] : null,
         'w' => $o['width_mm'] !== null ? (int) $o['width_mm'] : null,
@@ -140,13 +154,12 @@ require __DIR__ . '/includes/header.php';
     <div class="gallery-main">
       <img id="galleryMainImg" src="<?= e(product_image_src($gallery[0])) ?>" alt="<?= e($product['name']) ?>">
     </div>
-    <?php if (count($gallery) > 1): ?>
-      <div class="gallery-thumbs">
-        <?php foreach ($gallery as $i => $img): ?>
-          <img src="<?= e(product_image_src($img)) ?>" data-full="<?= e(product_image_src($img)) ?>" class="<?= $i === 0 ? 'active' : '' ?>" alt="">
-        <?php endforeach; ?>
-      </div>
-    <?php endif; ?>
+    <?php /* Always rendered: choosing a color / size / customization swaps these thumbnails (see product.js → StoreGallery). */ ?>
+    <div class="gallery-thumbs"<?= count($gallery) > 1 ? '' : ' hidden' ?>>
+      <?php foreach ($gallery as $i => $img): ?>
+        <img src="<?= e(product_image_src($img)) ?>" data-full="<?= e(product_image_src($img)) ?>" class="<?= $i === 0 ? 'active' : '' ?>" alt="">
+      <?php endforeach; ?>
+    </div>
   </div>
 
   <div class="product-info">
@@ -159,8 +172,15 @@ require __DIR__ . '/includes/header.php';
     <?php endif; ?>
     <div class="price-row">
       <span class="price" id="productPrice"><?= money($product['price']) ?></span>
-      <?php if ($onSale): ?><span class="compare"><?= money($product['compare_price']) ?></span><span class="pill pill-rust">Sale</span><?php endif; ?>
+      <?php if ($onSale): ?><span class="compare"><?= money($product['compare_price']) ?></span><span class="pill pill-rust"><?= e(sale_badge_label($product)) ?></span><?php endif; ?>
     </div>
+    <?php if ($qtyTiers): ?>
+      <div class="bulk-box" id="bulkBox">
+        <strong>Buy more, save more</strong>
+        <ul><?php foreach ($qtyTiers as $t): ?><li data-min="<?= (int) $t['min_qty'] ?>"><?= e(qty_tier_text($t)) ?></li><?php endforeach; ?></ul>
+        <div class="bulk-now" id="bulkNow" hidden></div>
+      </div>
+    <?php endif; ?>
 
     <?php if ($product['short_desc']): ?><p class="desc"><?= e($product['short_desc']) ?></p><?php endif; ?>
 
@@ -267,7 +287,8 @@ require __DIR__ . '/includes/header.php';
     <?php endif; ?>
 
     <div class="meta-list">
-      <div><b>Category:</b> <?= e($product['category_name'] ?? 'Uncategorized') ?></div>
+      <div><b><?= count($productCats) > 1 ? 'Categories' : 'Category' ?>:</b>
+        <?php if ($productCats): foreach ($productCats as $k => $pc): ?><?= $k ? ', ' : '' ?><a href="<?= e(category_url($pc)) ?>"><?= e($pc['name']) ?></a><?php endforeach; else: ?><?= e($product['category_name'] ?? 'Uncategorized') ?><?php endif; ?></div>
       <?php if ($product['color'] && !$colorOpts): ?><div><b>Color:</b> <?= e($product['color']) ?></div><?php endif; ?>
       <?php $hasAnyDims = $product['height_mm'] || $product['width_mm'] || $product['depth_mm'] || array_filter($sizeOpts, fn ($o) => $o['height_mm'] || $o['width_mm'] || $o['depth_mm']); ?>
       <?php if ($hasAnyDims): ?>
@@ -277,7 +298,7 @@ require __DIR__ . '/includes/header.php';
           <?= $product['depth_mm'] ? (int)$product['depth_mm'] : '—' ?> mm</span>
         </div>
       <?php endif; ?>
-      <div id="metaWeight"><b>Weight:</b> <span id="metaWeightVal"><?= (int)$product['weight_grams'] ?>g</span></div>
+      <div id="metaWeight"<?= (int) ($product['weight_grams'] ?? 0) > 0 ? '' : ' hidden' ?>><b>Weight:</b> <span id="metaWeightVal"><?= (int) ($product['weight_grams'] ?? 0) ?>g</span></div>
       <?php if ($tags): ?>
         <div><b>Tags:</b>
           <div class="tag-list"><?php foreach ($tags as $t): ?><a href="/search?q=<?= urlencode($t) ?>"><?= e($t) ?></a><?php endforeach; ?></div>
@@ -285,11 +306,11 @@ require __DIR__ . '/includes/header.php';
       <?php endif; ?>
       <div><b>Shipping:</b> <?= e(shipping_summary_text()) ?></div>
       <div><b>Delivery time:</b> <?= e(implode('–', delivery_days_range())) ?> days</div>
-      <div><b>Payment:</b> Cash on delivery <span style="color:var(--ink-faint);">(online payment coming soon)</span></div>
+      <?php if (($__payLine = product_payment_line()) !== null): ?><div><b>Payment:</b> <?= e($__payLine) ?></div><?php endif; ?>
       <?php if ($warranty = warranty_label($product['warranty_days'] ?? null)): ?>
         <div><b>Warranty:</b> <?= e($warranty) ?></div>
       <?php endif; ?>
-      <div><b>Returns:</b> 7-day no-questions returns on unused items</div>
+      <?php if (($__retLine = product_returns_line()) !== null): ?><div><b>Returns:</b> <?= e($__retLine) ?></div><?php endif; ?>
     </div>
   </div>
 </div>
@@ -301,7 +322,7 @@ require __DIR__ . '/includes/header.php';
 </div>
 <?php endif; ?>
 
-<?php if ($variants || $customOpts): ?>
+<?php if ($variants || $customOpts || $qtyTiers): ?>
 <script>window.STORE_PRODUCT = <?= json_encode($pickerData, $jsonFlags) ?>;</script>
 <script src="/assets/js/product.js?v=<?= (int) @filemtime(__DIR__ . '/assets/js/product.js') ?>"></script>
 <?php endif; ?>

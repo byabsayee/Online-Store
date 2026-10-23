@@ -17,11 +17,19 @@ $categories = category_flat_for_select();
 $errors = [];
 $editorData = null; // set from POST when validation fails, so nothing typed is lost
 
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && !$_POST && !$_FILES && (int) ($_SERVER['CONTENT_LENGTH'] ?? 0) > 0) {
+    // PHP throws the whole request away when it is bigger than post_max_size — say so instead of a confusing security error.
+    flash_set('error', upload_limit_message());
+    redirect('/admin/product_form.php' . ($id ? '?id=' . $id : ''));
+}
+
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     require_csrf();
 
     $name = trim($_POST['name'] ?? '');
-    $categoryId = (int) ($_POST['category_id'] ?? 0) ?: null;
+    $categoryIds = array_values(array_unique(array_filter(array_map('intval', (array) ($_POST['category_ids'] ?? [])), fn ($i) => $i > 0)));
+    $categoryId = (int) ($_POST['category_main'] ?? 0) ?: null;
+    if ($categoryId === null || !in_array($categoryId, $categoryIds, true)) $categoryId = $categoryIds[0] ?? null;
     $sku = trim($_POST['sku'] ?? '');
     $shortDesc = mb_substr(trim($_POST['short_desc'] ?? ''), 0, 255);
     $description = trim($_POST['description'] ?? '');
@@ -31,7 +39,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $stock = (int) ($_POST['stock'] ?? 0);
     $showStock = !empty($_POST['show_stock']) ? 1 : 0;
     $allowBackorder = !empty($_POST['allow_backorder']) ? 1 : 0;
-    $weightGrams = (int) ($_POST['weight_grams'] ?? 500);
+    $weightGrams = int_or_null($_POST['weight_grams'] ?? ''); // optional: empty = no weight (adds nothing to shipping)
+    if ($weightGrams === 0) $weightGrams = null;
     $heightMm = int_or_null($_POST['height_mm'] ?? '');
     $widthMm = int_or_null($_POST['width_mm'] ?? '');
     $depthMm = int_or_null($_POST['depth_mm'] ?? '');
@@ -49,11 +58,16 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if (mb_strlen($name) < 2) $errors[] = 'Please enter a product name.';
     if ($price <= 0) $errors[] = 'Please enter a valid price.';
     if ($comparePrice !== null && $comparePrice <= $price) $errors[] = 'The "compare at" price should be higher than the selling price (or leave it empty).';
-    if ($weightGrams <= 0) $errors[] = 'Please enter a valid weight in grams.';
     if ($warrantyDays !== null && ($warrantyDays < 1 || $warrantyDays > 3650)) $errors[] = 'Warranty should be between 1 day and 10 years (3650 days), or left empty for no warranty.';
     if ($linkUrl !== '' && !preg_match('~^https?://[^\s]+$~i', $linkUrl)) $errors[] = 'The external link must start with https:// (or http://).';
     if ($linkUrl !== '' && $linkTitle === '') $linkTitle = is_youtube_url($linkUrl) ? 'Watch video' : 'Learn more';
     if ($preorderDate !== null && !preg_match('/^\d{4}-\d{2}-\d{2}$/', $preorderDate)) $errors[] = 'Please enter a valid expected availability date.';
+
+    $expectedFiles = (int) ($_POST['__files_expected'] ?? 0);
+    if ($expectedFiles > count_uploaded_files()) {
+        $errors[] = 'Only ' . count_uploaded_files() . ' of the ' . $expectedFiles . ' photos you chose reached the server (the limit per save is ' . (int) ini_get('max_file_uploads') . ' files / ' . ini_get('post_max_size') . '). Nothing was lost from the form — add the remaining photos in a second save.';
+    }
+    $qtyTiers = parse_qty_tiers($errors);
 
     // Colors / sizes / per-combination stock. Photos are stored as a side effect of parsing.
     $parsed = ['colors' => [], 'sizes' => [], 'customs' => []];
@@ -92,6 +106,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $pdo = db();
         // Snapshot of the colour/size/stock table before saving, so the log can say whether it changed.
         $variantsBefore = $product ? json_encode(variant_editor_data((int) $product['id'])) : null;
+        $oldCatIds = $product ? product_category_ids((int) $product['id']) : [];
         try {
             $pdo->beginTransaction();
             $mainImage = $newMain ?: ($product['image_main'] ?? null);
@@ -113,6 +128,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             if ($product) foreach ($pdo->query('SELECT id, stock FROM product_variants WHERE product_id = ' . (int) $productId)->fetchAll() as $vb) $vBefore[(int) $vb['id']] = (int) $vb['stock'];
             $variantTotal = save_product_variants($pdo, $productId, $parsed['colors'], $parsed['sizes'], $combos);
             save_product_customizations($pdo, $productId, $parsed['customs']);
+            save_all_option_extras($pdo, $productId, $parsed);
+            save_product_categories($pdo, $productId, $categoryIds, $categoryId);
+            save_product_qty_tiers($pdo, $productId, $qtyTiers);
             if ($variantTotal !== null) {
                 // Variant products are stocked per combination; keep the product-level number in step.
                 $pdo->prepare('UPDATE products SET stock = ? WHERE id = ?')->execute([$variantTotal, $productId]);
@@ -142,13 +160,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             // ---- audit log (after the save has really succeeded) ----
             $catName = fn ($cid) => $cid ? (array_column($categories, 'name', 'id')[(int) $cid] ?? ('#' . (int) $cid)) : 'None';
             $finalStock = $variantTotal !== null ? $variantTotal : max(0, $stock);
-            $newVals = ['name' => $name, 'category' => $catName($categoryId), 'sku' => $sku, 'slug' => $slug, 'short_desc' => $shortDesc, 'tags' => $tags, 'description' => $description,
+            $newVals = ['name' => $name, 'category' => implode(', ', array_map($catName, $categoryIds)) ?: 'None', 'sku' => $sku, 'slug' => $slug, 'short_desc' => $shortDesc, 'tags' => $tags, 'description' => $description,
                 'price' => $price, 'compare_price' => $comparePrice, 'stock' => $finalStock, 'weight_grams' => $weightGrams, 'height_mm' => $heightMm, 'width_mm' => $widthMm,
                 'depth_mm' => $depthMm, 'color' => $color, 'warranty_days' => $warrantyDays, 'link_url' => $linkUrl, 'link_title' => $linkTitle, 'is_active' => $isActive ? 'yes' : 'no', 'is_featured' => $isFeatured ? 'yes' : 'no',
                 'show_stock' => $showStock ? 'yes' : 'no', 'allow_backorder' => $allowBackorder ? 'yes' : 'no', 'is_preorder' => $isPreorder ? 'yes' : 'no', 'preorder_note' => $preorderNote, 'preorder_available_date' => $preorderDate];
             if ($product) {
                 $oldVals = $product;
-                $oldVals['category'] = $catName($product['category_id']);
+                $oldVals['category'] = implode(', ', array_map($catName, $oldCatIds ?: array_filter([(int) $product['category_id']]))) ?: 'None';
                 $oldVals['is_active'] = $product['is_active'] ? 'yes' : 'no';
                 $oldVals['is_featured'] = $product['is_featured'] ? 'yes' : 'no';
                 $oldVals['is_preorder'] = $product['is_preorder'] ? 'yes' : 'no';
@@ -164,7 +182,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 admin_log('product.update', 'Edited product "' . admin_log_clip($name, 80) . '"' . ($diff ? ': ' . admin_log_diff_summary($diff) : ' (saved, nothing changed)'), 'product', $productId, $diff ? ['changes' => $diff] : []);
             } else {
                 admin_log('product.create', 'Created product "' . admin_log_clip($name, 80) . '" at ' . money($price), 'product', $productId,
-                    array_filter(['sku' => $sku, 'category' => $catName($categoryId), 'stock' => $finalStock, 'visible_in_shop' => $isActive ? 'yes' : 'no']));
+                    array_filter(['sku' => $sku, 'category' => implode(', ', array_map($catName, $categoryIds)) ?: 'None', 'stock' => $finalStock, 'visible_in_shop' => $isActive ? 'yes' : 'no']));
             }
 
             delete_upload_if_unused($oldMain);
@@ -181,13 +199,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
 // Values to show: the saved product, overlaid with whatever was just submitted.
 $f = $product ?: ['name' => '', 'slug' => '', 'sku' => '', 'category_id' => null, 'short_desc' => '', 'tags' => '', 'description' => '', 'price' => '', 'compare_price' => '',
-    'stock' => 0, 'weight_grams' => 300, 'height_mm' => '', 'width_mm' => '', 'depth_mm' => '', 'color' => '', 'warranty_days' => '', 'link_url' => '', 'link_title' => '', 'is_active' => 1, 'is_featured' => 0, 'image_main' => null,
+    'stock' => 0, 'weight_grams' => '', 'height_mm' => '', 'width_mm' => '', 'depth_mm' => '', 'color' => '', 'warranty_days' => '', 'link_url' => '', 'link_title' => '', 'is_active' => 1, 'is_featured' => 0, 'image_main' => null,
     'show_stock' => 1, 'allow_backorder' => 0, 'is_preorder' => 0, 'preorder_note' => '', 'preorder_available_date' => ''];
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     foreach (['name', 'slug', 'sku', 'short_desc', 'tags', 'description', 'price', 'compare_price', 'stock', 'weight_grams', 'height_mm', 'width_mm', 'depth_mm', 'color', 'warranty_days', 'link_url', 'link_title', 'preorder_note', 'preorder_available_date'] as $k) {
         if (isset($_POST[$k])) $f[$k] = $_POST[$k];
     }
-    $f['category_id'] = (int) ($_POST['category_id'] ?? 0) ?: null;
+    $f['category_id'] = $categoryId ?? null;
     $f['is_active'] = !empty($_POST['is_active']) ? 1 : 0;
     $f['is_featured'] = !empty($_POST['is_featured']) ? 1 : 0;
     $f['is_preorder'] = !empty($_POST['is_preorder']) ? 1 : 0;
@@ -195,6 +213,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $f['allow_backorder'] = !empty($_POST['allow_backorder']) ? 1 : 0;
 }
 
+$selCats = $_SERVER['REQUEST_METHOD'] === 'POST' ? ($categoryIds ?? []) : ($product ? product_category_ids((int) $product['id']) : []);
+$mainCat = (int) ($f['category_id'] ?? 0);
+$tiersShown = $_SERVER['REQUEST_METHOD'] === 'POST' ? ($qtyTiers ?? []) : ($product ? product_qty_tiers((int) $product['id']) : []);
 $gallery = [];
 if ($product) {
     $gStmt = db()->prepare('SELECT * FROM product_images WHERE product_id = ? ORDER BY sort_order, id');
@@ -217,14 +238,16 @@ require __DIR__ . '/includes/header.php';
 $hasLink = !empty($f['link_url']) || !empty($f['link_title']);
 $sym = e(store_currency_symbol());
 ?>
-<form method="post" enctype="multipart/form-data" id="productForm" autocomplete="off" class="product-form">
+<form method="post" enctype="multipart/form-data" id="productForm" autocomplete="off" class="product-form" data-max-files="<?= (int) ini_get('max_file_uploads') ?>" data-max-bytes="<?= (int) ini_bytes((string) ini_get('post_max_size')) ?>">
   <?= csrf_field() ?>
+  <input type="hidden" name="__files_expected" id="filesExpected" value="0">
 
   <nav class="form-steps" id="formSteps" aria-label="Jump to a section">
     <a href="#sec-basics" class="is-active">Basics</a>
     <a href="#sec-photos">Photos</a>
     <a href="#sec-pricing">Price &amp; stock</a>
     <a href="#sec-shipping">Shipping</a>
+    <a href="#sec-bulk">Bulk discount</a>
     <a href="#variantPanel">Colors &amp; sizes</a>
     <a href="#customPanel">Customization</a>
   </nav>
@@ -368,12 +391,39 @@ $sym = e(store_currency_symbol());
         </div>
       </section>
 
+      <!-- ─────────────── Bulk discount ─────────────── -->
+      <section class="panel" id="sec-bulk">
+        <div class="panel-head"><h2>Bulk discount</h2><span class="pill pill-ink">Optional</span></div>
+        <div class="panel-body">
+          <p class="help">Reward shoppers who buy several of this product (all its colors and sizes count together). When the cart holds at least the quantity below, each unit is cheaper at checkout. If more than one level qualifies, the biggest quantity wins.</p>
+          <div id="qtyTiers">
+            <?php foreach ($tiersShown as $t): ?>
+              <div class="tier-row">
+                <label>Buy at least <input type="number" min="2" name="qd_min[]" value="<?= (int) $t['min_qty'] ?>" class="tier-qty"> items</label>
+                <label>and get <input type="number" min="0" step="0.01" name="qd_val[]" value="<?= e((string) $t['value']) ?>" class="tier-val"></label>
+                <select name="qd_type[]"><option value="percent" <?= $t['type'] === 'percent' ? 'selected' : '' ?>>% off each</option><option value="fixed" <?= $t['type'] === 'fixed' ? 'selected' : '' ?>><?= $sym ?> off each</option></select>
+                <button type="button" class="rm" title="Remove" data-tier-rm>×</button>
+              </div>
+            <?php endforeach; ?>
+          </div>
+          <template id="tierTpl">
+            <div class="tier-row">
+              <label>Buy at least <input type="number" min="2" name="qd_min[]" class="tier-qty" placeholder="3"> items</label>
+              <label>and get <input type="number" min="0" step="0.01" name="qd_val[]" class="tier-val" placeholder="10"></label>
+              <select name="qd_type[]"><option value="percent">% off each</option><option value="fixed"><?= $sym ?> off each</option></select>
+              <button type="button" class="rm" title="Remove" data-tier-rm>×</button>
+            </div>
+          </template>
+          <button type="button" class="btn btn-outline btn-sm" id="addTier">+ Add discount level</button>
+        </div>
+      </section>
+
       <!-- ─────────────── 4 · Shipping ─────────────── -->
       <section class="panel" id="sec-shipping">
-        <div class="panel-head"><h2><span class="num">4</span>Weight &amp; size</h2><span class="sub">Used for shipping and shown on the page</span></div>
+        <div class="panel-head"><h2><span class="num">4</span>Weight &amp; size</h2><span class="sub">All optional — weight only matters for the over-weight delivery charge</span></div>
         <div class="panel-body">
           <div class="field-row cols-4">
-            <div class="field"><label for="weight_grams">Weight</label><div class="input-affix"><input type="number" min="1" id="weight_grams" name="weight_grams" required value="<?= e($f['weight_grams']) ?>"><span class="affix">g</span></div></div>
+            <div class="field"><label for="weight_grams">Weight <span class="opt">opt.</span></label><div class="input-affix"><input type="number" min="0" id="weight_grams" name="weight_grams" value="<?= e($f['weight_grams']) ?>" placeholder="optional"><span class="affix">g</span></div></div>
             <div class="field"><label for="height_mm">Height <span class="opt">opt.</span></label><div class="input-affix"><input type="number" min="0" id="height_mm" name="height_mm" value="<?= e($f['height_mm']) ?>"><span class="affix">mm</span></div></div>
             <div class="field"><label for="width_mm">Width <span class="opt">opt.</span></label><div class="input-affix"><input type="number" min="0" id="width_mm" name="width_mm" value="<?= e($f['width_mm']) ?>"><span class="affix">mm</span></div></div>
             <div class="field"><label for="depth_mm">Depth <span class="opt">opt.</span></label><div class="input-affix"><input type="number" min="0" id="depth_mm" name="depth_mm" value="<?= e($f['depth_mm']) ?>"><span class="affix">mm</span></div></div>
@@ -422,13 +472,17 @@ $sym = e(store_currency_symbol());
         <div class="panel-head"><h2>Organization</h2></div>
         <div class="panel-body">
           <div class="field">
-            <label for="category_id">Category</label>
-            <select id="category_id" name="category_id">
-              <option value="">— None —</option>
-              <?php foreach ($categories as $c): ?>
-                <option value="<?= (int) $c['id'] ?>" <?= (int) $f['category_id'] === (int) $c['id'] ? 'selected' : '' ?>><?= str_repeat('— ', $c['depth']) ?><?= e($c['name']) ?></option>
+            <label>Categories <span class="opt">pick any number</span></label>
+            <div class="cat-pick" id="catPick">
+              <?php foreach ($categories as $c): $cid = (int) $c['id']; ?>
+                <div class="cat-pick-row" style="padding-left:<?= (int) $c['depth'] * 16 ?>px">
+                  <label class="checkbox-row"><input type="checkbox" name="category_ids[]" value="<?= $cid ?>" <?= in_array($cid, $selCats, true) ? 'checked' : '' ?>> <?= e($c['name']) ?><?= empty($c['is_active']) ? ' <span class="opt">(hidden)</span>' : '' ?></label>
+                  <label class="cat-main" title="Main category — used in the breadcrumb and for related products"><input type="radio" name="category_main" value="<?= $cid ?>" <?= $mainCat === $cid ? 'checked' : '' ?>> main</label>
+                </div>
               <?php endforeach; ?>
-            </select>
+              <?php if (!$categories): ?><div class="hint">No categories yet — add some under Categories first.</div><?php endif; ?>
+            </div>
+            <div class="hint">The product shows up in every category you tick, so shoppers can find it in each related group. “Main” picks the one used in the breadcrumb.</div>
           </div>
           <div class="field" style="margin-bottom:0;">
             <label for="slug">Page address</label>

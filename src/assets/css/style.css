@@ -886,3 +886,24 @@ label.switch input:focus-visible + .track { outline: 2px solid var(--brass); out
 
 .maint-admin-bar { background: #a84a2c; color: #fff; text-align: center; font-size: .82rem; padding: 7px 14px; }
 .maint-admin-bar a { color: #fff; text-decoration: underline; font-weight: 600; }
+
+/* --- bulk discount box, cart reward hint, browse filters (migration 018) --- */
+.bulk-box { margin: 14px 0; padding: 12px 14px; border: 1px dashed var(--brass, #a8823c); border-radius: var(--radius-s, 8px); background: color-mix(in srgb, var(--brass, #a8823c) 7%, transparent); font-size: .9rem; }
+.bulk-box ul { margin: 6px 0 0; padding-left: 18px; }
+.bulk-box li.is-on { font-weight: 700; color: var(--accent-text); }
+.bulk-box .bulk-now { margin-top: 8px; font-weight: 600; color: var(--accent-text); }
+.reward-hint { margin: 0 0 12px; padding: 10px 12px; border-radius: var(--radius-s, 8px); background: color-mix(in srgb, var(--sage, #5b7f5f) 14%, transparent); font-size: .88rem; font-weight: 600; }
+.filter-bar { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; justify-content: space-between; }
+.browse-tools { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.browse-select { display: inline-flex; align-items: center; gap: 6px; font-size: .82rem; color: var(--ink-faint); }
+.browse-select select { padding: 7px 10px; }
+.filter-panel { margin: 12px 0 18px; padding: 16px; border: 1px solid var(--line); border-radius: var(--radius-m, 10px); background: var(--paper-raised, #fff); display: grid; gap: 18px; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); align-items: start; }
+.filter-panel[hidden] { display: none; }
+.fp-group { border: 0; margin: 0; padding: 0; min-width: 0; }
+.fp-group legend { font-weight: 700; font-size: .82rem; text-transform: uppercase; letter-spacing: .05em; margin-bottom: 8px; padding: 0; }
+.fp-cats { max-height: 190px; overflow: auto; }
+.fp-check { display: flex; gap: 8px; align-items: center; padding: 3px 0; font-size: .9rem; cursor: pointer; }
+.fp-price { display: flex; gap: 8px; align-items: center; }
+.fp-price input { width: 100%; min-width: 0; padding: 8px 10px; border: 1px solid var(--line); border-radius: 6px; font: inherit; background: var(--field, #fff); color: inherit; }
+.fp-actions { display: flex; gap: 8px; align-items: center; grid-column: 1 / -1; }
+.pagination .gap { padding: 0 6px; color: var(--ink-faint); }

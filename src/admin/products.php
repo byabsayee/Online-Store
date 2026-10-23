@@ -23,7 +23,7 @@ if ($q !== '') {
         array_push($params, $like, $like, $like, $like);
     }
 }
-if ($cat) { $where[] = 'p.category_id = ?'; $params[] = $cat; }
+if ($cat) { $where[] = 'EXISTS (SELECT 1 FROM product_categories fpc WHERE fpc.product_id = p.id AND fpc.category_id = ?)'; $params[] = $cat; }
 if ($filter === 'active') $where[] = 'p.is_active = 1';
 if ($filter === 'hidden') $where[] = 'p.is_active = 0';
 if ($filter === 'low') $where[] = "($effStock) BETWEEN 1 AND 5";
@@ -36,7 +36,7 @@ $counts = [];
 foreach (['all' => 'p.archived_at IS NULL', 'active' => 'p.archived_at IS NULL AND p.is_active = 1', 'hidden' => 'p.archived_at IS NULL AND p.is_active = 0', 'low' => "p.archived_at IS NULL AND ($effStock) BETWEEN 1 AND 5", 'out' => "p.archived_at IS NULL AND ($effStock) <= 0", 'archived' => 'p.archived_at IS NOT NULL'] as $k => $cond) {
     $w2 = ['1=1']; $p2 = [];
     if ($q !== '') { foreach (search_words($q) as $w) { $like = '%' . like_escape($w) . '%'; $w2[] = "(p.name LIKE ? ESCAPE '|' OR p.sku LIKE ? ESCAPE '|' OR p.tags LIKE ? ESCAPE '|' OR c.name LIKE ? ESCAPE '|')"; array_push($p2, $like, $like, $like, $like); } }
-    if ($cat) { $w2[] = 'p.category_id = ?'; $p2[] = $cat; }
+    if ($cat) { $w2[] = 'EXISTS (SELECT 1 FROM product_categories fpc WHERE fpc.product_id = p.id AND fpc.category_id = ?)'; $p2[] = $cat; }
     $w2[] = $cond;
     $st = db()->prepare('SELECT COUNT(*) FROM products p LEFT JOIN categories c ON c.id = p.category_id WHERE ' . implode(' AND ', $w2));
     $st->execute($p2);

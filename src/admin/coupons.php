@@ -22,7 +22,7 @@ $stateFilter = (string) ($_GET['state'] ?? '');
 
 $sql = "SELECT c.*,
           (SELECT COUNT(*) FROM orders o WHERE o.coupon_id = c.id AND o.status <> 'cancelled') AS _used,
-          (SELECT COALESCE(SUM(o.discount), 0) FROM orders o WHERE o.coupon_id = c.id AND o.status <> 'cancelled') AS given
+          (SELECT COALESCE(SUM(o.discount - o.cart_discount), 0) FROM orders o WHERE o.coupon_id = c.id AND o.status <> 'cancelled') AS given
         FROM coupons c";
 $params = [];
 if ($q !== '') { $sql .= " WHERE c.code LIKE ? ESCAPE '|' OR c.note LIKE ? ESCAPE '|'"; $like = '%' . like_escape($q) . '%'; $params = [$like, $like]; }

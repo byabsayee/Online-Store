@@ -14,7 +14,8 @@ function admin_settings_groups(): array {
         'Store' => ['settings.php' => 'Details & email', 'regional.php' => 'Region & invoices', 'contacts.php' => 'Addresses & contacts', 'notifications.php' => 'Order alerts', 'maintenance.php' => 'Maintenance'],
         'Look' => ['branding.php' => 'Branding', 'theme_settings.php' => 'Theme', 'fonts.php' => 'Fonts'],
         'Content' => ['pages.php' => 'Pages', 'email_templates.php' => 'Emails', 'footer_links.php' => 'Footer', 'partners.php' => 'Partners', 'ads.php' => 'Ads'],
-        'Checkout' => ['payment_methods.php' => 'Payments', 'delivery_tax.php' => 'Delivery & tax'],
+        'Checkout' => ['payment_methods.php' => 'Payments', 'delivery_tax.php' => 'Delivery & tax', 'cart_discounts.php' => 'Cart discounts'],
+        'Shop' => ['shop_display.php' => 'Shop display'],
         'Connect' => ['erp.php' => 'Accounting link', 'preset.php' => 'Backup & presets'],
     ];
 }

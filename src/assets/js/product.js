@@ -17,7 +17,7 @@
     var hasColors = data.colors.length > 0, hasSizes = data.sizes.length > 0;
     var hasCustoms = (data.customs || []).length > 0;
     var simple = data.variants.length === 0; // customization only: stock and cart controls stay as the server rendered them
-    var state = { color: null, size: null, custom: '', last: null };
+    var state = { color: null, size: null, custom: '', last: null, touched: false, galKey: '' };
 
     function money(n) { return data.symbol + n.toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g, ','); }
     function find(list, name) { for (var i = 0; i < list.length; i++) if (list[i].name === name) return list[i]; return null; }
@@ -68,6 +68,40 @@
       if (c && c.image) return c.image;
       if (s && s.image) return s.image;
       return null;
+    }
+
+    /** The photo set for the current choice: the selected option's own photos (main + extras), else the product's. */
+    function galleryForState() {
+      var base = (data.gallery && data.gallery.length) ? data.gallery : [data.base.image];
+      if (!state.touched) return base;
+      var c = hasColors ? find(data.colors, state.color) : null;
+      var s = hasSizes ? find(data.sizes, state.size) : null;
+      var cu = customChosen();
+      var order = [];
+      if (state.last === 'custom') order.push(cu); else if (state.last === 'size') order.push(s);
+      order.push(c, s, cu);
+      for (var i = 0; i < order.length; i++) if (order[i] && order[i].gallery && order[i].gallery.length) return order[i].gallery;
+      return base;
+    }
+
+    function setGallery(list) {
+      var key = list.join('|');
+      if (key === state.galKey) return;
+      state.galKey = key;
+      if (root.StoreGallery) root.StoreGallery.set(list); else setImage(list[0]);
+    }
+
+    /** Bulk-discount note: shows what the chosen quantity pays per item. */
+    function updateBulk(unit) {
+      var box = $('bulkNow'); if (!box || !data.tiers || !data.tiers.length) return;
+      var q = els.qty ? Math.max(1, parseInt(els.qty.value, 10) || 1) : 1, best = null;
+      data.tiers.forEach(function (t) { if (q >= t.min_qty) best = t; });
+      doc.querySelectorAll('#bulkBox li').forEach(function (li) { li.classList.toggle('is-on', !!best && parseInt(li.getAttribute('data-min'), 10) === best.min_qty); });
+      if (!best) { box.hidden = true; return; }
+      var each = best.type === 'percent' ? unit * (1 - Math.min(100, best.value) / 100) : unit - best.value;
+      each = Math.max(0.01, Math.round(each * 100) / 100);
+      box.textContent = 'With ' + q + ' in your cart: ' + money(each) + ' each (instead of ' + money(unit) + ').';
+      box.hidden = false;
     }
 
     function pick(a, b) { return a !== null && a !== undefined ? a : b; }
@@ -155,16 +189,19 @@
 
       // dimensions + weight follow the chosen size
       var sp = resolvedSpecs();
-      if (setText(els.weightVal, sp.weight + 'g')) flash(els.weightRow);
+      if (els.weightRow) els.weightRow.hidden = !sp.weight;
+      if (sp.weight && setText(els.weightVal, sp.weight + 'g')) flash(els.weightRow);
       if (els.dimsVal) {
         var f = function (n) { return n ? String(n) : '—'; };
         if (setText(els.dimsVal, f(sp.h) + ' × ' + f(sp.w) + ' × ' + f(sp.d) + ' mm')) flash(els.dimsRow);
       }
 
-      setImage(imageForState());
+      setGallery(galleryForState());
+      updateBulk(price);
     }
 
     function select(kind, value) {
+      state.touched = true;
       state[kind] = value;
       state.last = kind === 'custom' && value === '' ? null : kind;
       if (kind !== 'custom') fixPartner(kind);
@@ -185,10 +222,15 @@
       var c = hasColors ? find(data.colors, state.color) : null;
       render();
       state.last = savedLast;
+      if (els.qty) {
+        ['input', 'change'].forEach(function (ev) { els.qty.addEventListener(ev, render); });
+        var stepper = els.qty.closest ? els.qty.closest('.qty-stepper') : null;
+        if (stepper) stepper.addEventListener('click', function () { setTimeout(render, 0); });
+      }
       return c;
     }
 
-    return { init: init, select: select, state: state, variantFor: variantFor, available: available, resolvedSpecs: resolvedSpecs, imageForState: imageForState };
+    return { init: init, select: select, state: state, variantFor: variantFor, available: available, resolvedSpecs: resolvedSpecs, imageForState: imageForState, galleryForState: galleryForState };
   }
 
   root.StoreProduct = { create: create };

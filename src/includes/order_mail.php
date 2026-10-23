@@ -64,7 +64,7 @@ function send_order_confirmation(int $orderId): void {
         $isCod = ($order['payment_method'] ?? 'cod') === 'cod';
         $proof = order_payment_proof($order);
         $totals = '<p style="text-align:right;margin:10px 0 0;">'
-            . (((float) ($order['discount'] ?? 0)) > 0 ? 'Discount' . (!empty($order['coupon_code']) ? ' (' . e($order['coupon_code']) . ')' : '') . ': &minus;' . e(money((float) $order['discount'])) . '<br>' : '')
+            . (((float) ($order['discount'] ?? 0)) > 0 ? 'Discount' . (order_discount_note($order) !== '' ? ' (' . e(order_discount_note($order)) . ')' : '') . ': &minus;' . e(money((float) $order['discount'])) . '<br>' : '')
             . 'Shipping (' . e(delivery_area_label($order['delivery_area'])) . '): ' . e(money((float) $order['shipping_fee'])) . '<br>'
             . '<strong>Total: ' . e(money((float) $order['total'])) . '</strong></p>';
         $payNote = '<p>Payment: ' . e(order_payment_name($order))

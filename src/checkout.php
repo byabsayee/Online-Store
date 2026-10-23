@@ -7,9 +7,10 @@ if (!$totals['items']) {
     redirect('/cart');
 }
 
-$shippingInside = shipping_fee_for_area('inside_dhaka', $totals['weight_grams']);
-$shippingSuburbs = shipping_fee_for_area('suburbs', $totals['weight_grams']);
-$shippingOutside = shipping_fee_for_area('outside_dhaka', $totals['weight_grams']);
+$__free = !empty($totals['free_shipping']); // a cart-wide reward (Admin → Cart discounts) can make delivery free
+$shippingInside = $__free ? 0.0 : shipping_fee_for_area('inside_dhaka', $totals['weight_grams']);
+$shippingSuburbs = $__free ? 0.0 : shipping_fee_for_area('suburbs', $totals['weight_grams']);
+$shippingOutside = $__free ? 0.0 : shipping_fee_for_area('outside_dhaka', $totals['weight_grams']);
 
 $__user = current_user();
 $errors = [];
@@ -105,7 +106,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 
     if (!$errors) {
-        $shippingFee = shipping_fee_for_area($deliveryArea, $freshTotals['weight_grams']);
+        $shippingFee = $freshTotals['free_shipping'] ? 0.0 : shipping_fee_for_area($deliveryArea, $freshTotals['weight_grams']);
         $pdo = db();
         try {
             $pdo->beginTransaction();
@@ -115,20 +116,25 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             if (coupon_session_code() !== '') {
                 [$coupon, $discount] = coupon_claim_for_order($pdo, coupon_session_code(), (float) $freshTotals['subtotal'], coupon_shopper($__user, $email, $phone));
             }
+            // Cart-wide reward (admin → Cart discounts) is worked out here too; together with a coupon it can never exceed the goods.
+            $cartDisc = round((float) $freshTotals['cart_discount'], 2);
+            $discount = round(min($discount, max(0.0, (float) $freshTotals['subtotal'] - $cartDisc)) + $cartDisc, 2);
+            $cartLabel = $freshTotals['cart_discount_label'] ?? null;
+            if (!$cartDisc && $freshTotals['free_shipping']) $cartLabel = $cartLabel ?: 'Free delivery';
             $taxCfg = tax_settings();
             [$orderTax, $taxAdded] = tax_for(round((float) $freshTotals['subtotal'] - $discount, 2), $taxCfg);
             $orderTotal = round((float) $freshTotals['subtotal'] - $discount + $taxAdded + $shippingFee, 2);
             $custSyncId = erp_customer_touch($name, $email ?: ($__user['email'] ?? null), $phone, ['line1' => $line1, 'city' => $city, 'state' => $state ?: null, 'zip' => $zip ?: null], $__user['id'] ?? null);
             $orderNumber = order_prefix() . '-' . date('ymd') . '-' . strtoupper(substr(bin2hex(random_bytes(3)), 0, 5));
             $ins = $pdo->prepare(
-                'INSERT INTO orders (order_number, user_id, status, payment_method, payment_method_id, delivery_area, subtotal, discount, tax, tax_inclusive, coupon_id, coupon_code, shipping_fee, total,
+                'INSERT INTO orders (order_number, user_id, status, payment_method, payment_method_id, delivery_area, subtotal, discount, cart_discount, cart_discount_label, tax, tax_inclusive, coupon_id, coupon_code, shipping_fee, total,
                  shipping_name, shipping_phone, customer_email, shipping_line1, shipping_city, shipping_state, shipping_zip,
                  billing_same_as_shipping, billing_name, billing_phone, billing_line1, billing_city, billing_state, billing_zip, notes, customer_sync_id, pay_sender, pay_txn)
-                 VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)'
+                 VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)'
             );
             $ins->execute([
                 $orderNumber, $__user['id'] ?? null, 'pending', $payment, (int) $pmChosen['id'] ?: null, $deliveryArea,
-                $freshTotals['subtotal'], $discount, $orderTax, $taxCfg['inclusive'] ? 1 : 0, $coupon['id'] ?? null, $coupon['code'] ?? null, $shippingFee, $orderTotal,
+                $freshTotals['subtotal'], $discount, $cartDisc, $cartLabel, $orderTax, $taxCfg['inclusive'] ? 1 : 0, $coupon['id'] ?? null, $coupon['code'] ?? null, $shippingFee, $orderTotal,
                 $name, $phone, ($email ?: ($__user['email'] ?? null)) ?: null, $line1, $city, $state ?: null, $zip ?: null,
                 $billingSame ? 1 : 0, $billName, $billPhone, $billLine1, $billCity, $billState ?: null, $billZip ?: null, $notes ?: null, $custSyncId, $paySender ?: null, $payTxn ?: null,
             ]);
@@ -201,6 +207,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 }
 
 $discount = $appliedCoupon ? (float) $appliedCoupon['discount'] : 0.0;
+$cartDiscount = (float) $totals['cart_discount'];
 $billingSamePosted = $_SERVER['REQUEST_METHOD'] === 'POST' ? !empty($_POST['billing_same']) : true;
 $pageTitle = 'Checkout';
 $bodyClass = 'has-action-bar';
@@ -278,7 +285,7 @@ require __DIR__ . '/includes/header.php';
       <div class="field">
         <label>Delivery area</label>
         <?php $__zsel = $_POST['delivery_area'] ?? 'inside_dhaka'; if (!isset(delivery_zones()[$__zsel])) $__zsel = 'inside_dhaka'; ?>
-        <?php foreach (delivery_zones() as $__zc => $__zl): $__zfee = shipping_fee_for_area($__zc, $totals['weight_grams']); ?>
+        <?php foreach (delivery_zones() as $__zc => $__zl): $__zfee = $__free ? 0.0 : shipping_fee_for_area($__zc, $totals['weight_grams']); ?>
         <label class="radio-option">
           <input type="radio" name="delivery_area" value="<?= e($__zc) ?>" data-fee="<?= e((string) $__zfee) ?>" <?= $__zsel === $__zc ? 'checked' : '' ?>>
           <span class="radio-option-label"><?= e($__zl) ?> — <?= money($__zfee) ?></span>
@@ -377,7 +384,7 @@ require __DIR__ . '/includes/header.php';
 
       <?php /* "Save this address" checkbox moved up under the shipping section, closer to what it saves. */ ?>
 
-      <button type="submit" class="btn btn-primary btn-block place-order-desktop">Place order — <span id="submitTotal"><?= money($totals['subtotal'] - $discount + tax_for(max(0, $totals['subtotal'] - $discount))[1] + $shippingInside) ?></span></button>
+      <button type="submit" class="btn btn-primary btn-block place-order-desktop">Place order — <span id="submitTotal"><?= money($totals['subtotal'] - $cartDiscount - $discount + tax_for(max(0, $totals['subtotal'] - $cartDiscount - $discount))[1] + $shippingInside) ?></span></button>
     </form>
   </div>
 
@@ -387,12 +394,15 @@ require __DIR__ . '/includes/header.php';
       <div class="summary-row"><span><?= e($it['name']) ?><?= $it['variant_label'] ? ' <span style="color:var(--ink-faint);">(' . e($it['variant_label']) . ')</span>' : '' ?><?= $it['is_preorder'] ? ' <span class="pill pill-brass" style="font-size:11px;">Pre-order</span>' : '' ?> × <?= (int)$it['quantity'] ?></span><span class="val"><?= money($it['price'] * $it['quantity']) ?></span></div>
     <?php endforeach; ?>
     <div class="summary-row"><span>Subtotal</span><span class="val"><?= money($totals['subtotal']) ?></span></div>
+    <?php if ($totals['list_subtotal'] - $totals['subtotal'] > 0.004): ?><div class="summary-row discount-row"><span>Quantity savings <small class="coupon-tag">already included</small></span><span class="val">&minus;<?= money($totals['list_subtotal'] - $totals['subtotal']) ?></span></div><?php endif; ?>
+    <?php if ($cartDiscount > 0): ?><div class="summary-row discount-row"><span><?= e($totals['cart_discount_label'] ?: 'Cart discount') ?></span><span class="val">&minus;<?= money($cartDiscount) ?></span></div><?php endif; ?>
+    <?php if ($__free): ?><div class="summary-row discount-row"><span>Free delivery <small class="coupon-tag">unlocked</small></span><span class="val">&nbsp;</span></div><?php endif; ?>
     <div class="summary-row discount-row" id="summaryDiscountRow"<?= $discount > 0 ? '' : ' hidden' ?>><span>Discount<?= $appliedCoupon ? ' <small class="coupon-tag" id="summaryCouponCode">' . e($appliedCoupon['coupon']['code']) . '</small>' : ' <small class="coupon-tag" id="summaryCouponCode"></small>' ?></span><span class="val" id="summaryDiscount">&minus;<?= money($discount) ?></span></div>
     <?php $__tax = tax_settings(); if ($__tax['enabled'] && $__tax['rate'] > 0): ?>
-      <div class="summary-row"><span><?= e($__tax['label']) ?> (<?= e(rtrim(rtrim(number_format($__tax['rate'], 3), '0'), '.')) ?>%<?= $__tax['inclusive'] ? ', included' : '' ?>)</span><span class="val" id="summaryTax"><?= money(tax_for(max(0, $totals['subtotal'] - $discount))[0]) ?></span></div>
+      <div class="summary-row"><span><?= e($__tax['label']) ?> (<?= e(rtrim(rtrim(number_format($__tax['rate'], 3), '0'), '.')) ?>%<?= $__tax['inclusive'] ? ', included' : '' ?>)</span><span class="val" id="summaryTax"><?= money(tax_for(max(0, $totals['subtotal'] - $cartDiscount - $discount))[0]) ?></span></div>
     <?php endif; ?>
     <div class="summary-row"><span>Shipping</span><span class="val" id="summaryShipping"><?= money($shippingInside) ?></span></div>
-    <div class="summary-row total"><span>Total</span><span class="val" id="summaryTotal"><?= money($totals['subtotal'] - $discount + tax_for(max(0, $totals['subtotal'] - $discount))[1] + $shippingInside) ?></span></div>
+    <div class="summary-row total"><span>Total</span><span class="val" id="summaryTotal"><?= money($totals['subtotal'] - $cartDiscount - $discount + tax_for(max(0, $totals['subtotal'] - $cartDiscount - $discount))[1] + $shippingInside) ?></span></div>
 
     <div class="coupon-box" id="couponBox" data-discount="<?= e((string) $discount) ?>">
       <form class="coupon-form" id="couponForm" autocomplete="off"<?= $appliedCoupon ? ' hidden' : '' ?>>
@@ -412,7 +422,7 @@ require __DIR__ . '/includes/header.php';
   </div>
 
   <div class="checkout-bar">
-    <div class="bb-price"><small>Total</small><strong id="barTotal"><?= money($totals['subtotal'] - $discount + tax_for(max(0, $totals['subtotal'] - $discount))[1] + $shippingInside) ?></strong></div>
+    <div class="bb-price"><small>Total</small><strong id="barTotal"><?= money($totals['subtotal'] - $cartDiscount - $discount + tax_for(max(0, $totals['subtotal'] - $cartDiscount - $discount))[1] + $shippingInside) ?></strong></div>
     <button type="submit" form="checkoutForm" class="btn btn-primary">Place order</button>
   </div>
 </div>
@@ -421,6 +431,8 @@ require __DIR__ . '/includes/header.php';
 (function () {
   var subtotal = <?= (float)$totals['subtotal'] ?>;
   var discount = <?= (float) $discount ?>;
+  var cartDisc = <?= json_encode($cartDiscount) ?>;
+  var freeShip = <?= json_encode($__free) ?>;
   var taxCfg = <?= json_encode(['on' => tax_settings()['enabled'], 'rate' => tax_settings()['rate'], 'inclusive' => tax_settings()['inclusive']]) ?>;
   var taxEl = document.getElementById('summaryTax');
   var symbol = <?= json_encode(store_currency_symbol()) ?>, cpos = <?= json_encode(currency_position()) ?>, cdec = <?= (int) currency_decimals() ?>;
@@ -441,7 +453,7 @@ require __DIR__ . '/includes/header.php';
   function update() {
     var checked = document.querySelector('input[name="delivery_area"]:checked');
     var fee = checked ? parseFloat(checked.dataset.fee) : 0;
-    var base = Math.max(0, subtotal - discount);
+    var base = Math.max(0, subtotal - cartDisc - discount);
     var tax = 0, added = 0;
     if (taxCfg.on && taxCfg.rate > 0 && base > 0) {
       if (taxCfg.inclusive) { tax = Math.round((base - base / (1 + taxCfg.rate / 100)) * 100) / 100; }
@@ -449,7 +461,7 @@ require __DIR__ . '/includes/header.php';
     }
     if (taxEl) taxEl.textContent = fmt(tax);
     var total = base + added + fee;
-    shippingEl.textContent = fmt(fee);
+    shippingEl.textContent = (freeShip && fee === 0) ? 'Free' : fmt(fee);
     totalEl.textContent = fmt(total);
     submitEl.textContent = fmt(total);
     if (barEl) barEl.textContent = fmt(total);

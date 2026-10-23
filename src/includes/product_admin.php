@@ -18,6 +18,7 @@ function upload_in_use(string $path): bool {
         'SELECT 1 FROM product_images WHERE image_path = ? LIMIT 1',
         'SELECT 1 FROM product_options WHERE image = ? LIMIT 1',
         'SELECT 1 FROM product_customizations WHERE image = ? LIMIT 1',
+        'SELECT 1 FROM product_option_images WHERE image_path = ? LIMIT 1',
         'SELECT 1 FROM categories WHERE image = ? LIMIT 1',
     ];
     foreach ($checks as $sql) {
@@ -45,6 +46,67 @@ function handle_indexed_image_upload(string $field, int $i): ?string {
     return handle_product_image_upload('__slot');
 }
 
+/** Several photos for one option row: reads `$field[<rid>][]` from $_FILES. Returns the stored paths. */
+function handle_nested_image_uploads(string $field, string $rid): array {
+    $out = [];
+    if ($rid === '' || empty($_FILES[$field]['name'][$rid]) || !is_array($_FILES[$field]['name'][$rid])) return $out;
+    foreach (array_keys($_FILES[$field]['name'][$rid]) as $j) {
+        if (($_FILES[$field]['error'][$rid][$j] ?? UPLOAD_ERR_NO_FILE) === UPLOAD_ERR_NO_FILE) continue;
+        $_FILES['__slot'] = [
+            'name' => $_FILES[$field]['name'][$rid][$j], 'type' => $_FILES[$field]['type'][$rid][$j], 'tmp_name' => $_FILES[$field]['tmp_name'][$rid][$j],
+            'error' => $_FILES[$field]['error'][$rid][$j], 'size' => $_FILES[$field]['size'][$rid][$j],
+        ];
+        $p = handle_product_image_upload('__slot');
+        if ($p) $out[] = $p;
+    }
+    return $out;
+}
+
+/** The extra photos of one option row: the ones kept (hidden inputs) plus any newly chosen files. */
+function parse_option_extra_photos(string $kind, $index): array {
+    $rid = preg_replace('/[^a-z0-9]/i', '', (string) ($_POST[$kind . '_rid'][$index] ?? ''));
+    $keep = [];
+    foreach ((array) ($_POST[$kind . '_extra_existing'][$rid] ?? []) as $path) { $v = valid_upload_path($path); if ($v) $keep[] = $v; }
+    return array_values(array_unique(array_merge($keep, handle_nested_image_uploads($kind . '_extra', $rid))));
+}
+
+/** Quantity-discount tiers: qd_min[] / qd_type[] / qd_val[]. */
+function parse_qty_tiers(array &$errors): array {
+    $out = []; $seen = [];
+    foreach ((array) ($_POST['qd_min'] ?? []) as $i => $min) {
+        $min = (int) $min; $val = round((float) ($_POST['qd_val'][$i] ?? 0), 2);
+        $type = (($_POST['qd_type'][$i] ?? '') === 'fixed') ? 'fixed' : 'percent';
+        if ($min === 0 && $val == 0) continue; // an untouched row
+        if ($min < 2) { $errors[] = 'Bulk discount: the quantity must be 2 or more.'; continue; }
+        if ($val <= 0) { $errors[] = 'Bulk discount for ' . $min . '+ items: enter an amount above zero.'; continue; }
+        if ($type === 'percent' && $val > 90) { $errors[] = 'Bulk discount for ' . $min . '+ items: a percentage can be at most 90.'; continue; }
+        if (isset($seen[$min])) { $errors[] = 'Bulk discount: ' . $min . ' items is listed twice.'; continue; }
+        $seen[$min] = true;
+        $out[] = ['min_qty' => $min, 'type' => $type, 'value' => $val];
+    }
+    usort($out, fn ($a, $b) => $a['min_qty'] <=> $b['min_qty']);
+    return $out;
+}
+
+function save_product_qty_tiers(PDO $pdo, int $productId, array $tiers): void {
+    $pdo->prepare('DELETE FROM product_qty_discounts WHERE product_id = ?')->execute([$productId]);
+    $ins = $pdo->prepare('INSERT INTO product_qty_discounts (product_id, min_qty, type, value) VALUES (?,?,?,?)');
+    foreach ($tiers as $t) $ins->execute([$productId, $t['min_qty'], $t['type'], $t['value']]);
+}
+
+/** Saves every option's extra photos and drops the ones of removed options. */
+function save_all_option_extras(PDO $pdo, int $productId, array $parsed): void {
+    $dropped = []; $keep = ['color' => [], 'size' => [], 'custom' => []];
+    foreach (['color' => 'colors', 'size' => 'sizes', 'custom' => 'customs'] as $kind => $key) {
+        foreach ($parsed[$key] as $o) {
+            $keep[$kind][mb_strtolower($o['name'])] = true;
+            $dropped = array_merge($dropped, save_option_extra_images($pdo, $productId, $kind, $o['name'], $o['extra'] ?? []));
+        }
+    }
+    $dropped = array_merge($dropped, prune_option_extra_images($pdo, $productId, $keep));
+    foreach (array_unique($dropped) as $img) delete_upload_if_unused($img);
+}
+
 function int_or_null($v): ?int {
     $v = trim((string) $v);
     return $v !== '' && is_numeric($v) && (int) $v >= 0 ? (int) $v : null;
@@ -67,7 +129,7 @@ function parse_option_posts(array &$errors): array {
         $swatch = trim((string) ($_POST['color_swatch'][$i] ?? ''));
         $image = handle_indexed_image_upload('color_image', (int) $i) ?? valid_upload_path($_POST['color_image_existing'][$i] ?? '');
         $out['colors'][] = ['name' => $name, 'swatch' => preg_match('/^#[0-9a-fA-F]{6}$/', $swatch) ? strtolower($swatch) : null, 'image' => $image,
-            'price_delta' => $money($_POST['color_delta'][$i] ?? 0)];
+            'price_delta' => $money($_POST['color_delta'][$i] ?? 0), 'extra' => parse_option_extra_photos('color', $i)];
     }
 
     $seen = [];
@@ -81,7 +143,7 @@ function parse_option_posts(array &$errors): array {
         $out['sizes'][] = [
             'name' => $name, 'image' => $image, 'weight_grams' => $weight && $weight > 0 ? $weight : null,
             'height_mm' => int_or_null($_POST['size_h'][$i] ?? ''), 'width_mm' => int_or_null($_POST['size_w'][$i] ?? ''), 'depth_mm' => int_or_null($_POST['size_d'][$i] ?? ''),
-            'price_delta' => $money($_POST['size_delta'][$i] ?? 0),
+            'price_delta' => $money($_POST['size_delta'][$i] ?? 0), 'extra' => parse_option_extra_photos('size', $i),
         ];
     }
 
@@ -95,7 +157,7 @@ function parse_option_posts(array &$errors): array {
         $delta = $money($_POST['custom_delta'][$i] ?? 0);
         if ($delta < 0) { $errors[] = 'Customization "' . $name . '": the added amount cannot be negative.'; $delta = 0; }
         $image = handle_indexed_image_upload('custom_image', (int) $i) ?? valid_upload_path($_POST['custom_image_existing'][$i] ?? '');
-        $out['customs'][] = ['name' => $name, 'note' => mb_substr(trim((string) ($_POST['custom_note'][$i] ?? '')), 0, 255), 'price_delta' => $delta, 'image' => $image];
+        $out['customs'][] = ['name' => $name, 'note' => mb_substr(trim((string) ($_POST['custom_note'][$i] ?? '')), 0, 255), 'price_delta' => $delta, 'image' => $image, 'extra' => parse_option_extra_photos('custom', $i)];
     }
     return $out;
 }
@@ -212,22 +274,23 @@ function save_product_variants(PDO $pdo, int $productId, array $colors, array $s
 /** Shape the variant editor's JS needs, from the database. */
 function variant_editor_data(int $productId): array {
     $opts = product_options_for($productId);
+    $ex = option_extra_images_for($productId);
     return [
-        'colors' => array_map(fn ($o) => ['name' => $o['name'], 'swatch' => $o['swatch'] ?? null, 'image' => $o['image'] ?? null, 'delta' => (float) ($o['price_delta'] ?? 0)], $opts['color']),
-        'sizes' => array_map(fn ($o) => ['name' => $o['name'], 'image' => $o['image'] ?? null, 'delta' => (float) ($o['price_delta'] ?? 0), 'weight' => $o['weight_grams'] ?? null,
+        'colors' => array_map(fn ($o) => ['name' => $o['name'], 'swatch' => $o['swatch'] ?? null, 'image' => $o['image'] ?? null, 'delta' => (float) ($o['price_delta'] ?? 0), 'extra' => $ex['color'][$o['name']] ?? []], $opts['color']),
+        'sizes' => array_map(fn ($o) => ['name' => $o['name'], 'image' => $o['image'] ?? null, 'extra' => $ex['size'][$o['name']] ?? [], 'delta' => (float) ($o['price_delta'] ?? 0), 'weight' => $o['weight_grams'] ?? null,
             'h' => $o['height_mm'] ?? null, 'w' => $o['width_mm'] ?? null, 'd' => $o['depth_mm'] ?? null], $opts['size']),
         'combos' => array_map(fn ($v) => ['id' => (int) $v['id'], 'color' => $v['color'], 'size' => $v['size'], 'sku' => $v['sku'],
             'delta' => (float) $v['price_delta'], 'stock' => (int) $v['stock'], 'active' => (int) $v['is_active']], product_variants_for($productId, false)),
-        'customs' => array_map(fn ($c) => ['name' => $c['name'], 'note' => $c['note'] ?? '', 'delta' => (float) $c['price_delta'], 'image' => $c['image'] ?? null], product_customizations_for($productId, false)),
+        'customs' => array_map(fn ($c) => ['name' => $c['name'], 'note' => $c['note'] ?? '', 'delta' => (float) $c['price_delta'], 'image' => $c['image'] ?? null, 'extra' => $ex['custom'][$c['name']] ?? []], product_customizations_for($productId, false)),
     ];
 }
 
 /** Same shape, rebuilt from a failed form submission so nothing the admin typed is lost. */
 function variant_editor_data_from_post(array $parsed, array $submittedCombos): array {
     return [
-        'colors' => array_map(fn ($o) => ['name' => $o['name'], 'swatch' => $o['swatch'], 'image' => $o['image'], 'delta' => $o['price_delta']], $parsed['colors']),
-        'customs' => array_map(fn ($c) => ['name' => $c['name'], 'note' => $c['note'], 'delta' => $c['price_delta'], 'image' => $c['image']], $parsed['customs'] ?? []),
-        'sizes' => array_map(fn ($o) => ['name' => $o['name'], 'image' => $o['image'], 'delta' => $o['price_delta'], 'weight' => $o['weight_grams'], 'h' => $o['height_mm'], 'w' => $o['width_mm'], 'd' => $o['depth_mm']], $parsed['sizes']),
+        'colors' => array_map(fn ($o) => ['name' => $o['name'], 'swatch' => $o['swatch'], 'image' => $o['image'], 'delta' => $o['price_delta'], 'extra' => $o['extra'] ?? []], $parsed['colors']),
+        'customs' => array_map(fn ($c) => ['name' => $c['name'], 'note' => $c['note'], 'delta' => $c['price_delta'], 'image' => $c['image'], 'extra' => $c['extra'] ?? []], $parsed['customs'] ?? []),
+        'sizes' => array_map(fn ($o) => ['name' => $o['name'], 'image' => $o['image'], 'extra' => $o['extra'] ?? [], 'delta' => $o['price_delta'], 'weight' => $o['weight_grams'], 'h' => $o['height_mm'], 'w' => $o['width_mm'], 'd' => $o['depth_mm']], $parsed['sizes']),
         'combos' => array_map(fn ($r) => ['id' => (int) ($r['id'] ?? 0), 'color' => ($r['color'] ?? '') !== '' ? $r['color'] : null, 'size' => ($r['size'] ?? '') !== '' ? $r['size'] : null,
             'sku' => $r['sku'] ?? '', 'delta' => (float) ($r['delta'] ?? 0), 'stock' => (int) ($r['stock'] ?? 0), 'active' => !empty($r['active']) ? 1 : 0], array_values($submittedCombos)),
     ];
@@ -260,4 +323,27 @@ function save_product_customizations(PDO $pdo, int $productId, array $customs): 
         if ($r['image']) $oldImages[] = $r['image'];
     }
     foreach (array_unique($oldImages) as $img) delete_upload_if_unused($img);
+}
+
+/** How many files the browser really delivered in this request (counts every slot with a file in it). */
+function count_uploaded_files(): int {
+    $n = 0;
+    $walk = function ($err) use (&$walk, &$n): void {
+        if (is_array($err)) { foreach ($err as $e) $walk($e); return; }
+        if ((int) $err !== UPLOAD_ERR_NO_FILE) $n++;
+    };
+    foreach ($_FILES as $f) if (isset($f['error'])) $walk($f['error']);
+    return $n;
+}
+
+/** Friendly message when the whole request was dropped for being bigger than the server allows. */
+function upload_limit_message(): string {
+    $lim = ini_get('post_max_size') ?: 'the server limit';
+    return 'The photos were too large to send in one go (the server accepts up to ' . $lim . ' per save). Nothing was saved. Try fewer or smaller photos, then save again — you can add more photos in a second save.';
+}
+
+/** "256M" → bytes (for php.ini size values). */
+function ini_bytes(string $v): int {
+    $v = trim($v); $n = (int) $v;
+    return match (strtoupper(substr($v, -1))) { 'G' => $n * 1073741824, 'M' => $n * 1048576, 'K' => $n * 1024, default => $n };
 }

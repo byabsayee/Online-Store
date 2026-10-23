@@ -15,36 +15,46 @@ if (!$category) {
     exit;
 }
 
-$sort = $_GET['sort'] ?? 'newest';
-$sortSql = match ($sort) {
-    'price_asc' => 'p.price ASC',
-    'price_desc' => 'p.price DESC',
-    'name' => 'p.name ASC',
-    default => 'p.created_at DESC',
-};
+$sorts = BROWSE_SORTS;
+$sort = isset($sorts[$_GET['sort'] ?? '']) ? $_GET['sort'] : 'newest';
+$sortSql = browse_sort_sql($sort, 'p.created_at DESC');
 
-$perPage = 12;
-$page = max(1, (int)($_GET['page'] ?? 1));
+$f = browse_params();
+$perPage = $f['per'];
+$page = $f['page'];
 $offset = ($page - 1) * $perPage;
 
-// A parent category also shows products filed directly under its subcategories
+// A parent category also shows products filed under its subcategories
 // (e.g. viewing "Bags & Carry" includes what's filed under "Men" and "Women").
+// A product can sit in several categories; it appears here if ANY of them is this one (or below it).
 $catIds = category_descendant_ids((int) $category['id']);
 $catPlaceholders = implode(',', array_fill(0, count($catIds), '?'));
+[$fw, $fp] = browse_filter_sql($f);
+$where = array_merge(['p.is_active = 1', "(p.category_id IN ($catPlaceholders) OR EXISTS (SELECT 1 FROM product_categories bpc WHERE bpc.product_id = p.id AND bpc.category_id IN ($catPlaceholders)))"], $fw);
+$whereSql = implode(' AND ', $where);
+$params = array_merge($catIds, $catIds, $fp);
 
-$countStmt = db()->prepare("SELECT COUNT(*) FROM products WHERE category_id IN ($catPlaceholders) AND is_active = 1");
-$countStmt->execute($catIds);
+$countStmt = db()->prepare("SELECT COUNT(*) FROM products p WHERE $whereSql");
+$countStmt->execute($params);
 $total = (int) $countStmt->fetchColumn();
-$totalPages = max(1, (int)ceil($total / $perPage));
+$totalPages = max(1, (int) ceil($total / $perPage));
+if ($page > $totalPages) { $page = $totalPages; $offset = ($page - 1) * $perPage; }
 
 $stmt = db()->prepare(
     "SELECT p.*, c.name AS category_name" . PRODUCT_LIST_EXTRA . " FROM products p
      LEFT JOIN categories c ON c.id = p.category_id
-     WHERE p.category_id IN ($catPlaceholders) AND p.is_active = 1
+     WHERE $whereSql
      ORDER BY $sortSql LIMIT $perPage OFFSET $offset"
 );
-$stmt->execute($catIds);
+$stmt->execute($params);
 $products = $stmt->fetchAll();
+
+// Categories offered in the filter: this category's subcategories.
+$catChoices = [];
+foreach (category_flat_for_select() as $cc) {
+    if ((int) $cc['id'] !== (int) $category['id'] && in_array((int) $cc['id'], $catIds, true) && !empty($cc['is_active'])) $catChoices[] = $cc;
+}
+if ($catChoices) { $d0 = min(array_column($catChoices, 'depth')); foreach ($catChoices as &$cc) $cc['depth'] -= $d0; unset($cc); }
 
 // Subcategories (shown as chips) and the parent category (shown in the breadcrumb), if any.
 $subcatStmt = db()->prepare('SELECT id, name, slug FROM categories WHERE parent_id = ? AND is_active = 1 ORDER BY sort_order, name');
@@ -82,17 +92,7 @@ require __DIR__ . '/includes/header.php';
 </div>
 
 <div class="wrap">
-  <div class="filter-bar">
-    <span class="count"><?= $total ?> product<?= $total === 1 ? '' : 's' ?></span>
-    <form method="get">
-      <select name="sort" onchange="this.form.submit()">
-        <option value="newest" <?= $sort === 'newest' ? 'selected' : '' ?>>Newest</option>
-        <option value="price_asc" <?= $sort === 'price_asc' ? 'selected' : '' ?>>Price: low to high</option>
-        <option value="price_desc" <?= $sort === 'price_desc' ? 'selected' : '' ?>>Price: high to low</option>
-        <option value="name" <?= $sort === 'name' ? 'selected' : '' ?>>Name: A–Z</option>
-      </select>
-    </form>
-  </div>
+  <?php browse_controls($f, $sort, $sorts, [], $catChoices, $total); ?>
 
   <?php if ($products): ?>
     <?= ad_slot('category_top') ?>
@@ -107,17 +107,7 @@ require __DIR__ . '/includes/header.php';
     </div>
   <?php endif; ?>
 
-  <?php if ($totalPages > 1): ?>
-    <div class="pagination">
-      <?php for ($i = 1; $i <= $totalPages; $i++): ?>
-        <?php if ($i === $page): ?>
-          <span class="current"><?= $i ?></span>
-        <?php else: ?>
-          <a href="<?= e(category_url($category)) ?>?sort=<?= e($sort) ?>&amp;page=<?= $i ?>"><?= $i ?></a>
-        <?php endif; ?>
-      <?php endfor; ?>
-    </div>
-  <?php endif; ?>
+  <?php browse_pager($page, $totalPages, fn ($i) => category_url($category) . '?' . browse_query($f, ['sort' => $sort, 'page' => $i])); ?>
 </div>
 
 <?php require __DIR__ . '/includes/footer.php'; ?>

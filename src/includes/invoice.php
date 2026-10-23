@@ -122,7 +122,7 @@ function build_invoice_html(array $order, array $items): string {
     // ----- totals
     $shipLabel = 'Shipping (' . delivery_area_label($order['delivery_area']) . ')';
     $discountRow = ((float) ($order['discount'] ?? 0)) > 0
-        ? '<tr><td>Discount' . (!empty($order['coupon_code']) ? ' <span class="muted small">(' . e($order['coupon_code']) . ')</span>' : '') . '</td><td class="r">&minus;&nbsp;' . invoice_money((float) $order['discount']) . '</td></tr>'
+        ? '<tr><td>Discount' . (order_discount_note($order) !== '' ? ' <span class="muted small">(' . e(order_discount_note($order)) . ')</span>' : '') . '</td><td class="r">&minus;&nbsp;' . invoice_money((float) $order['discount']) . '</td></tr>'
         : '';
 
     // ----- footer (fixed to the bottom of every page)

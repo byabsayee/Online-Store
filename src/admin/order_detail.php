@@ -203,7 +203,7 @@ require __DIR__ . '/includes/header.php';
   <div class="panel-body" style="border-top:1px solid var(--line);">
     <div style="display:flex;justify-content:flex-end;gap:26px;font-size:0.92rem;">
       <div>Subtotal: <strong class="mono"><?= money($order['subtotal']) ?></strong></div>
-      <?php if ((float) $order['discount'] > 0): ?><div>Discount<?= $order['coupon_code'] ? ' (' . e($order['coupon_code']) . ')' : '' ?>: <strong class="mono" style="color:var(--sage);">&minus;<?= money($order['discount']) ?></strong></div><?php endif; ?>
+      <?php if ((float) $order['discount'] > 0): ?><div>Discount<?= order_discount_note($order) !== '' ? ' (' . e(order_discount_note($order)) . ')' : '' ?>: <strong class="mono" style="color:var(--sage);">&minus;<?= money($order['discount']) ?></strong></div><?php endif; ?>
       <?php if ((float) $order['tax'] > 0): $__t = tax_settings(); ?><div><?= e($__t['label']) ?><?= $order['tax_inclusive'] ? ' (included)' : '' ?>: <strong class="mono"><?= money($order['tax']) ?></strong></div><?php endif; ?>
       <div>Shipping (<?= e(delivery_area_label($order['delivery_area'])) ?>): <strong class="mono"><?= $order['shipping_fee'] > 0 ? money($order['shipping_fee']) : 'Free' ?></strong></div>
       <div>Total: <strong class="mono"><?= money($order['total']) ?></strong></div>

@@ -76,6 +76,11 @@ if (!defined('DB_HOST')) {
     define('BRAND_MAX_UPLOAD_BYTES', 15 * 1024 * 1024); // 15MB
 }
 
+// Never let a stray warning/notice be printed before the headers go out: it would break the session cookie
+// ("headers already sent"). Errors still go to the log. Done first, before the session is started.
+error_reporting(E_ALL);
+ini_set('display_errors', env_val('APP_DEBUG', '0') === '1' ? '1' : '0');
+
 // Session cookie hardening - must run before session_start()
 if (session_status() === PHP_SESSION_NONE && !defined('ERP_NO_SESSION')) {
     // Detect HTTPS directly or via a reverse proxy (nginx/Portainer setups
