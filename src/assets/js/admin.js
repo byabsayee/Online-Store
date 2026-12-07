@@ -1,6 +1,8 @@
 (function () {
   'use strict';
   var $$ = function (sel, root) { return Array.prototype.slice.call((root || document).querySelectorAll(sel)); };
+  /* Icon from the TechZeeLand Icons service (stylesheet is linked in the admin header). */
+  function ico(name) { var i = document.createElement('i'); i.className = 'zi zi-' + name; i.setAttribute('aria-hidden', 'true'); return i; }
   function el(tag, attrs, children) {
     var n = document.createElement(tag);
     Object.keys(attrs || {}).forEach(function (k) {
@@ -34,7 +36,7 @@
     function render() {
       $$('.tag', box).forEach(function (t) { t.remove(); });
       tags.forEach(function (t, i) {
-        var rm = el('button', { type: 'button', 'aria-label': 'Remove ' + t, text: '×' });
+        var rm = el('button', { type: 'button', 'aria-label': 'Remove ' + t }, [ico('x')]);
         rm.addEventListener('click', function () { tags.splice(i, 1); render(); sync(); });
         box.insertBefore(el('span', { 'class': 'tag' }, [document.createTextNode(t), rm]), typer);
       });
@@ -149,7 +151,7 @@
   function focusLast(list) { var last = list.lastElementChild; if (last) { var i = last.querySelector('input[type=text]'); if (i) i.focus(); } }
 
   function imgPicker(fieldBase, obj) {
-    var thumb = obj.image ? el('img', { src: obj.image, alt: '' }) : el('span', { 'class': 'ph', text: '＋' });
+    var thumb = obj.image ? el('img', { src: obj.image, alt: '' }) : el('span', { 'class': 'ph' }, [ico('plus')]);
     var file = el('input', { type: 'file', name: fieldBase + '_image[]', accept: 'image/jpeg,image/png,image/webp,image/gif' });
     var existing = el('input', { type: 'hidden', name: fieldBase + '_image_existing[]', value: obj.image || '' });
     var label = el('label', { text: obj.image ? 'Change' : 'Add photo' }, [file]);
@@ -163,7 +165,7 @@
     });
     clear.addEventListener('click', function () {
       existing.value = ''; file.value = '';
-      var ph = el('span', { 'class': 'ph', text: '＋' }); holder.replaceChild(ph, holder.firstChild);
+      var ph = el('span', { 'class': 'ph' }, [ico('plus')]); holder.replaceChild(ph, holder.firstChild);
       label.firstChild.textContent = 'Add photo'; clear.style.display = 'none';
     });
     return holder;
@@ -177,13 +179,13 @@
     var sum = el('summary', { text: '' });
     var grid = el('div', { 'class': 'extra-grid' });
     var file = el('input', { type: 'file', name: kind + '_extra[' + o.rid + '][]', accept: 'image/jpeg,image/png,image/webp,image/gif', multiple: 'multiple' });
-    var addLbl = el('label', { 'class': 'extra-add', text: '＋ Add photos' }, [file]);
+    var addLbl = el('label', { 'class': 'extra-add' }, [ico('plus'), document.createTextNode(' Add photos'), file]);
     var rid = el('input', { type: 'hidden', name: kind + '_rid[]', value: o.rid });
     function count() { return grid.querySelectorAll('.extra-tile').length; }
     function refresh() { sum.textContent = 'More photos for this ' + (kind === 'custom' ? 'customization' : kind) + ' (' + count() + ') — shown in the gallery when it is selected'; }
     function addExisting(path) {
       var hid = el('input', { type: 'hidden', name: kind + '_extra_existing[' + o.rid + '][]', value: path });
-      var rm = el('button', { type: 'button', 'class': 'extra-rm', title: 'Remove this photo', text: '×' });
+      var rm = el('button', { type: 'button', 'class': 'extra-rm', title: 'Remove this photo' }, [ico('x')]);
       var tile = el('div', { 'class': 'extra-tile' }, [el('img', { src: path, alt: '' }), hid, rm]);
       rm.addEventListener('click', function () { tile.remove(); refresh(); });
       grid.appendChild(tile);
@@ -213,7 +215,7 @@
     picker.addEventListener('input', function () { hidden.value = picker.value; picker.style.opacity = ''; });
     var name = el('input', { type: 'text', name: 'color_name[]', value: o.name, placeholder: 'e.g. Chestnut brown', maxlength: 60, 'aria-label': 'Color name' });
     name.addEventListener('input', function () { o.name = name.value.trim(); refreshCombos(); });
-    var rm = el('button', { type: 'button', 'class': 'rm', title: 'Remove color', text: '×' });
+    var rm = el('button', { type: 'button', 'class': 'rm', title: 'Remove color' }, [ico('x')]);
     rm.addEventListener('click', function () { colors = colors.filter(function (x) { return x !== o; }); row.remove(); refreshCombos(); });
     var row = el('div', { 'class': 'opt-row color' }, [el('div', {}, [picker, hidden]), name, priceField('color_delta[]', o), imgPicker('color', o), rm, extraPhotos('color', o)]);
     colors.push(o); colorList.appendChild(row);
@@ -231,7 +233,7 @@
     var o = { rid: nextRid(), name: s.name || '', image: s.image || '', extra: s.extra || [], delta: s.delta || '', weight: s.weight, h: s.h, w: s.w, d: s.d };
     var name = el('input', { type: 'text', name: 'size_name[]', value: o.name, placeholder: 'e.g. Large', maxlength: 60, 'aria-label': 'Size name' });
     name.addEventListener('input', function () { o.name = name.value.trim(); refreshCombos(); });
-    var rm = el('button', { type: 'button', 'class': 'rm', title: 'Remove size', text: '×' });
+    var rm = el('button', { type: 'button', 'class': 'rm', title: 'Remove size' }, [ico('x')]);
     rm.addEventListener('click', function () { sizes = sizes.filter(function (x) { return x !== o; }); row.remove(); refreshCombos(); });
     var hasDims = [o.weight, o.h, o.w, o.d].some(function (x) { return x !== null && x !== undefined && x !== ''; });
     var more = el('details', { 'class': 'opt-more' }, [
@@ -261,7 +263,7 @@
     var o = { rid: nextRid(), name: c.name || '', note: c.note || '', delta: c.delta || '', image: c.image || '', extra: c.extra || [] };
     var name = el('input', { type: 'text', name: 'custom_name[]', value: o.name, placeholder: 'e.g. Name engraving', maxlength: 80, 'aria-label': 'Customization name' });
     var note = el('input', { type: 'text', name: 'custom_note[]', value: o.note, placeholder: 'e.g. Up to 12 letters — add details in the order note', maxlength: 255, 'aria-label': 'Short note' });
-    var rm = el('button', { type: 'button', 'class': 'rm', title: 'Remove this customization', text: '×' });
+    var rm = el('button', { type: 'button', 'class': 'rm', title: 'Remove this customization' }, [ico('x')]);
     rm.addEventListener('click', function () { customs = customs.filter(function (x) { return x !== o; }); row.remove(); syncCustomEmpty(); });
     var row = el('div', { 'class': 'opt-row custom' }, [
       el('div', {}, [el('span', { 'class': 'mini-label', text: 'Choice name' }), name]),

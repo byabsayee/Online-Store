@@ -1,9 +1,9 @@
 # Online Store
 
-[![License: AGPL v3](https://img.shields.io/badge/License-AGPL%20v3-blue.svg)](LICENSE)
+[![License: GPL v3](https://img.shields.io/badge/License-GPLv3-blue.svg)](LICENSE)
 
 A self-hosted online store you can set up in minutes and run entirely from an admin panel — no code or `.env`
-editing needed after the first start. Plain PHP + MariaDB, vanilla HTML/CSS/JS, no framework; ships as one
+editing needed after the first start. Plain PHP + MariaDB, vanilla HTML/CSS/JS, no framework, icons from the TechZeeLand Icons service; ships as one
 Docker Compose stack. English interface; **Bangladesh is the default preset** (৳ BDT, Dhaka delivery zones, cash on
 delivery, bKash / Rocket / Nagad / Upay / bank transfer) and an **International** option lets you pick any currency,
 time zone and delivery zones.
@@ -28,7 +28,7 @@ time zone and delivery zones.
 - **Addresses & contacts** — one page for the main and extra addresses (with Google Maps links), emails and phone numbers.
 - **Products** — each product can carry one external link with its own title (video, size guide, manual…).
 - **Admin** — grouped navigation, a settings hub with tabs, staff roles, activity log, preset export/import.
-- **Optional accounting link** — pairs with [Byabsayee](https://byabsayee.com) (off until paired; see `docs/INTEGRATION.md`).
+- **Optional accounting link** — pairs with [Byabsayee](https://byabsayee.com) (off until paired — Admin → Store settings → Accounting link).
 
 ## Install (one command)
 
@@ -58,7 +58,8 @@ src/            PHP application (public pages in src/, admin in src/admin/, shar
 sql/            schema.sql (fresh install) + migrations/ (upgrades, applied automatically)
 docker/         Dockerfile, nginx, PHP-FPM and supervisor config
 uploads/        photos, logos and fonts you upload (mounted into the container)
-docs/           INSTALL.md, INTEGRATION.md (accounting protocol)
+docs/           INSTALL.md
+tools/          check-icons.py (icon names vs. the icon service), lint-php-lite.py (quick PHP bracket check)
 ```
 
 ## Security notes before going live
@@ -73,6 +74,7 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) and the [Code of Conduct](CODE_OF_CONDUCT
 
 ## License
 
-GNU Affero General Public License v3.0 (see [LICENSE](LICENSE)). If you run a modified copy for the public, the
-licence asks you to offer your visitors its source code — the footer “Source code” link does that; point it at your
-repository in Admin → Store settings → Footer. Third-party components: [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
+GNU General Public License v3.0 or later (see [LICENSE](LICENSE)). You may use, study, change and share this program;
+if you distribute a modified copy, the same licence applies to it. The footer “Source code” link is optional — point
+it at your repository (or switch it off) in Admin → Store settings → Footer. Third-party components and the icon service:
+[THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).

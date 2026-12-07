@@ -251,11 +251,12 @@ function browse_sort_sql(string $sort, string $fallback): string {
     return match ($sort) {
         'newest' => 'p.created_at DESC, p.id DESC',
         'oldest' => 'p.created_at ASC, p.id ASC',
-        'price_asc' => 'p.price ASC',
-        'price_desc' => 'p.price DESC',
-        'name' => 'p.name ASC',
-        'name_desc' => 'p.name DESC',
-        'rating' => '(review_avg IS NULL) ASC, review_avg DESC, review_count DESC',
+        // Every choice ends in p.id so products with equal prices / names keep a stable order from page to page.
+        'price_asc' => 'p.price ASC, p.id DESC',
+        'price_desc' => 'p.price DESC, p.id DESC',
+        'name' => 'p.name ASC, p.id DESC',
+        'name_desc' => 'p.name DESC, p.id DESC',
+        'rating' => '(review_avg IS NULL) ASC, review_avg DESC, review_count DESC, p.id DESC',
         default => $fallback,
     };
 }

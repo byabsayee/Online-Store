@@ -96,7 +96,7 @@ require __DIR__ . '/includes/header.php';
       </div>
       <div class="checkbox-row" style="margin-bottom:10px;"><input type="checkbox" id="source_link_enabled" name="source_link_enabled" value="1" <?= get_setting('source_link_enabled', '1') === '1' ? 'checked' : '' ?>><label for="source_link_enabled" style="margin:0;font-weight:400;">Show a “Source code” link in the footer</label></div>
       <div class="field"><label for="source_url">Source-code address</label><input id="source_url" name="source_url" value="<?= e(get_setting('source_url', (string) env_val('SOURCE_CODE_URL', SOURCE_CODE_URL_DEFAULT))) ?>" placeholder="https://github.com/…"></div>
-      <p class="help">This software is open source (AGPL-3.0). If you run a modified copy for the public, the licence asks you to offer visitors its source code — keep this link pointing at your copy of the code. Anyone may switch the credit line off.</p>
+      <p class="help">This software is open source (GPL-3.0-or-later). The “Source code” link is a courtesy, not a requirement — point it at your copy of the code or switch it off. If you hand a modified copy to other people, the GPL asks you to give them its source code too. Anyone may switch the credit line off.</p>
       <button class="btn btn-primary">Save</button>
     </form>
   </div>

@@ -71,13 +71,13 @@ require __DIR__ . '/includes/header.php';
     <div class="form-card" style="margin-bottom:20px;">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;">
         <h3 style="margin:0;">Items</h3>
-        <a href="<?= e(invoice_url($order['order_number'])) ?>" target="_blank" class="btn btn-outline btn-sm"><?= ui_icon('file', 16) ?> Download invoice</a>
+        <a href="<?= e(invoice_url($order['order_number'])) ?>" target="_blank" class="btn btn-outline btn-sm"><?= ui_icon('file-text', 16) ?> Download invoice</a>
       </div>
       <div class="table-scroll"><table class="data-table items-table">
         <thead><tr><th>Item</th><th>Price</th><th>Qty</th><th>Subtotal</th></tr></thead>
         <tbody>
           <?php foreach ($items as $it): ?>
-            <tr><td><?= e($it['product_name']) ?><?php if (!empty($it['is_preorder']) && empty($it['is_backorder'])): ?> <span class="pill pill-brass" style="font-size:11px;">Pre-order</span><?php endif; ?><?php if (!empty($it['variant_label'])): ?><br><span style="color:var(--ink-faint);font-size:0.82rem;"><?= e($it['variant_label']) ?></span><?php endif; ?><?php if ($w = warranty_label($it['warranty_days'] ?? null)): ?><br><span style="color:var(--ink-faint);font-size:0.82rem;"><?= e($w) ?></span><?php endif; ?><?php if (!empty($reviewSlugs[$it['product_id']] ?? null)): ?><br><a class="review-link" href="<?= e(product_url(['slug' => $reviewSlugs[$it['product_id']]])) ?>#reviews"><?= ui_icon('star', 14) ?> Write a review</a><?php endif; ?></td><td class="mono"><?= money($it['price']) ?></td><td><?= (int)$it['quantity'] ?></td><td class="mono"><?= money($it['subtotal']) ?></td></tr>
+            <tr><td><?= e($it['product_name']) ?><?php if (!empty($it['is_preorder']) && empty($it['is_backorder'])): ?> <span class="pill pill-brass" style="font-size:11px;">Pre-order</span><?php endif; ?><?php if (!empty($it['variant_label'])): ?><br><span style="color:var(--ink-faint);font-size:0.82rem;"><?= e($it['variant_label']) ?></span><?php endif; ?><?php if ($w = warranty_label($it['warranty_days'] ?? null)): ?><br><span style="color:var(--ink-faint);font-size:0.82rem;"><?= e($w) ?></span><?php endif; ?><?php if (!empty($reviewSlugs[$it['product_id']] ?? null)): ?><br><a class="review-link" href="<?= e(product_url(['slug' => $reviewSlugs[$it['product_id']]])) ?>#reviews"><?= ui_icon('star-filled', 14) ?> Write a review</a><?php endif; ?></td><td class="mono"><?= money($it['price']) ?></td><td><?= (int)$it['quantity'] ?></td><td class="mono"><?= money($it['subtotal']) ?></td></tr>
           <?php endforeach; ?>
         </tbody>
       </table></div>

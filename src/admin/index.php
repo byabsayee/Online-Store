@@ -36,7 +36,7 @@ $recentOrders = db()->query('SELECT * FROM orders ORDER BY created_at DESC LIMIT
 <div class="panel"><div class="panel-head"><h2>Getting started</h2><span class="muted small"><?= count($__checklist) - $__todo ?> of <?= count($__checklist) ?> done</span></div>
   <div class="panel-body"><ul class="checklist" style="list-style:none;padding-left:0;margin:0;">
     <?php foreach ($__checklist as [$ok, $label, $href]): ?>
-      <li><?= $ok ? '<span style="color:var(--sage,#5f7d5b)">✓</span> <span class="muted" style="text-decoration:line-through;">' . e($label) . '</span>' : '<span class="muted">○</span> <a class="link" href="' . e($href) . '">' . e($label) . '</a>' ?></li>
+      <li><?= $ok ? '<span style="color:var(--sage,#5f7d5b)">' . ui_icon('check', 14) . '</span> <span class="muted" style="text-decoration:line-through;">' . e($label) . '</span>' : '<span class="muted">' . ui_icon('circle', 14) . '</span> <a class="link" href="' . e($href) . '">' . e($label) . '</a>' ?></li>
     <?php endforeach; ?>
   </ul></div></div>
 <?php endif; ?>

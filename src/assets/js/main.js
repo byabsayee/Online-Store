@@ -155,8 +155,8 @@
         .then(function (res) {
           if (res.ok) {
             btn.classList.toggle('active', res.favorited);
-            var svg = btn.querySelector('svg');
-            if (svg) svg.setAttribute('fill', res.favorited ? 'currentColor' : 'none');
+            var heart = btn.querySelector('.zi');
+            if (heart) { heart.classList.toggle('zi-heart-filled', !!res.favorited); heart.classList.toggle('zi-heart', !res.favorited); }
             // Product-page button also carries a text label; card hearts are icon-only.
             var label = btn.querySelector('.fav-label');
             if (label) label.textContent = res.favorited ? 'Saved' : (btn.getAttribute('data-off-label') || 'Save for later');
@@ -464,4 +464,20 @@
     document.addEventListener('click', function (e) { if (!searchForm.contains(e.target)) hideSuggest(); });
     sInput.addEventListener('focus', function () { if (sBox.children.length) sBox.hidden = false; });
   }
+  /* ---------------------------------------------- checkout: one click only -- */
+  (function () {
+    var cf = document.getElementById('checkoutForm');
+    if (!cf) return;
+    var lock = function (on) {
+      var btns = Array.prototype.slice.call(document.querySelectorAll('#checkoutForm button[type="submit"], #checkoutForm button:not([type]), button[form="checkoutForm"]'));
+      btns.forEach(function (b) { b.disabled = on; });
+    };
+    cf.addEventListener('submit', function (e) {
+      if (cf.getAttribute('data-sending') === '1') { e.preventDefault(); return; }
+      cf.setAttribute('data-sending', '1');
+      setTimeout(function () { lock(true); }, 0);   // after the browser has read the form
+    });
+    // Coming back with the Back button must not leave the page locked.
+    window.addEventListener('pageshow', function (e) { if (e.persisted) { cf.removeAttribute('data-sending'); lock(false); } });
+  })();
 })();

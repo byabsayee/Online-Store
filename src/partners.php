@@ -19,7 +19,7 @@ require __DIR__ . '/includes/header.php';
           <h2><?= e($p['name']) ?></h2>
         </div>
         <?php if (trim((string) $p['description']) !== ''): ?><p><?= nl2br(e($p['description'])) ?></p><?php endif; ?>
-        <?php if ($p['links']): ?><div class="partner-links"><?php foreach ($p['links'] as $l): ?><a href="<?= e($l['url']) ?>" target="_blank" rel="noopener nofollow" class="btn btn-outline btn-sm"><?= e($l['title']) ?> ↗</a><?php endforeach; ?></div><?php endif; ?>
+        <?php if ($p['links']): ?><div class="partner-links"><?php foreach ($p['links'] as $l): ?><a href="<?= e($l['url']) ?>" target="_blank" rel="noopener nofollow" class="btn btn-outline btn-sm"><?= e($l['title']) ?> <?= ui_icon('external-link', 14) ?></a><?php endforeach; ?></div><?php endif; ?>
       </article>
     <?php endforeach; ?>
   </div>

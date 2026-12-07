@@ -54,7 +54,7 @@ require __DIR__ . '/includes/header.php';
 
   <form class="toolbar" method="get">
     <div class="search">
-      <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>
+      <i class="zi zi-search" aria-hidden="true"></i>
       <input type="search" name="q" value="<?= e($q) ?>" placeholder="Search by code or note…" aria-label="Search coupons">
     </div>
     <?php if ($stateFilter !== ''): ?><input type="hidden" name="state" value="<?= e($stateFilter) ?>"><?php endif; ?>

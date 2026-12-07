@@ -39,6 +39,7 @@ $__activeCat = $_GET['slug'] ?? '';
 })();
 </script>
 <?= brand_head_icons() ?>
+<?= icons_head_tag() ?>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:wght@500;600;700&family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;700&display=swap" rel="stylesheet">
@@ -85,16 +86,16 @@ $__activeCat = $_GET['slug'] ?? '';
       <div class="header-tools">
         <?php if ($__fxOn): ?>
         <button type="button" class="tool-btn" data-fx-toggle id="fxToggle" aria-pressed="true" aria-label="Screen animation" title="Turn screen animation on/off">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v20M4.9 7l14.2 10M19.1 7 4.9 17"/><path class="fx-slash" d="M3 3l18 18" stroke-width="2.4"/></svg>
+          <?= ui_icon('snowflake', 19, 'fx-on') ?><?= ui_icon('snowflake-off', 19, 'fx-off') ?>
         </button>
         <?php endif; ?>
         <button type="button" class="tool-btn" data-theme-toggle id="themeToggle" aria-label="Switch to dark mode" title="Switch day / night">
-          <svg class="ico-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
-          <svg class="ico-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
+          <?= ui_icon('moon', 19, 'ico-moon') ?>
+          <?= ui_icon('sun', 19, 'ico-sun') ?>
         </button>
       </div>
       <a href="<?= $__user ? '/wishlist' : '/login' ?>" class="icon-btn hide-sm"><?= ui_icon('heart', 21) ?><span class="lbl">Saved</span></a>
-      <a href="/cart" class="icon-btn" aria-label="Cart"><?= ui_icon('cart', 22) ?><span class="lbl">Cart</span><span class="badge" data-cart-badge<?= $__cartCount > 0 ? '' : ' hidden' ?>><?= $__cartCount ?></span></a>
+      <a href="/cart" class="icon-btn" aria-label="Cart"><?= ui_icon('shopping-cart', 22) ?><span class="lbl">Cart</span><span class="badge" data-cart-badge<?= $__cartCount > 0 ? '' : ' hidden' ?>><?= $__cartCount ?></span></a>
       <a href="<?= $__user ? '/account' : '/login' ?>" class="icon-btn hide-sm"><?= ui_icon('user', 21) ?><span class="lbl"><?= $__user ? e(explode(' ', $__user['name'])[0]) : 'Login' ?></span></a>
     </div>
   </div>
@@ -115,7 +116,7 @@ $__activeCat = $_GET['slug'] ?? '';
   <aside class="mnav-panel" role="dialog" aria-modal="true" aria-label="Menu">
     <div class="mnav-head">
       <a href="/" class="brand"><?= brand_inner('drawer') ?></a>
-      <button type="button" class="mnav-close" data-nav-close aria-label="Close menu"><?= ui_icon('close', 22) ?></button>
+      <button type="button" class="mnav-close" data-nav-close aria-label="Close menu"><?= ui_icon('x', 22) ?></button>
     </div>
     <div class="mnav-body">
       <form class="mnav-search" action="/search" method="get" role="search">
@@ -124,18 +125,18 @@ $__activeCat = $_GET['slug'] ?? '';
       </form>
 
       <nav class="mnav-links" aria-label="Menu">
-        <a href="/" class="<?= $__isHome ? 'active' : '' ?>"><?= ui_icon('home') ?>Home<?= ui_icon('chevron', 16) ?></a>
-        <a href="/search?sort=newest"><?= ui_icon('grid') ?>All products<?= ui_icon('chevron', 16) ?></a>
-        <?php if (site_page_enabled('about')): ?><a href="/about" class="<?= $__currentPath === '/about' ? 'active' : '' ?>"><?= ui_icon('info') ?>About us<?= ui_icon('chevron', 16) ?></a><?php endif; ?>
-        <a href="/contact" class="<?= $__currentPath === '/contact' ? 'active' : '' ?>"><?= ui_icon('mail') ?>Contact<?= ui_icon('chevron', 16) ?></a>
-        <a href="/orders"><?= ui_icon('truck') ?>Track an order<?= ui_icon('chevron', 16) ?></a>
+        <a href="/" class="<?= $__isHome ? 'active' : '' ?>"><?= ui_icon('home') ?>Home<?= ui_icon('chevron-right', 16) ?></a>
+        <a href="/search?sort=newest"><?= ui_icon('grid') ?>All products<?= ui_icon('chevron-right', 16) ?></a>
+        <?php if (site_page_enabled('about')): ?><a href="/about" class="<?= $__currentPath === '/about' ? 'active' : '' ?>"><?= ui_icon('info') ?>About us<?= ui_icon('chevron-right', 16) ?></a><?php endif; ?>
+        <a href="/contact" class="<?= $__currentPath === '/contact' ? 'active' : '' ?>"><?= ui_icon('mail') ?>Contact<?= ui_icon('chevron-right', 16) ?></a>
+        <a href="/orders"><?= ui_icon('truck') ?>Track an order<?= ui_icon('chevron-right', 16) ?></a>
       </nav>
 
       <?php if ($__categories): ?>
       <div class="mnav-title">Shop by category</div>
       <nav class="mnav-cats" aria-label="Categories">
         <?php foreach ($__categories as $c): ?>
-          <a href="<?= e(category_url($c)) ?>" class="<?= ($__currentPath === '/category' && $__activeCat === $c['slug']) ? 'active' : '' ?>"><span><?= e($c['name']) ?></span><?= ui_icon('chevron', 16) ?></a>
+          <a href="<?= e(category_url($c)) ?>" class="<?= ($__currentPath === '/category' && $__activeCat === $c['slug']) ? 'active' : '' ?>"><span><?= e($c['name']) ?></span><?= ui_icon('chevron-right', 16) ?></a>
         <?php endforeach; ?>
       </nav>
       <?php endif; ?>
@@ -146,7 +147,7 @@ $__activeCat = $_GET['slug'] ?? '';
           <div class="mnav-btns">
             <a class="btn btn-outline btn-sm" href="/account">My account</a>
             <a class="btn btn-outline btn-sm" href="/wishlist">Saved items</a>
-            <a class="btn btn-ghost btn-sm" href="/logout?csrf_token=<?= e(csrf_token()) ?>"><?= ui_icon('logout', 16) ?>Log out</a>
+            <a class="btn btn-ghost btn-sm" href="/logout?csrf_token=<?= e(csrf_token()) ?>"><?= ui_icon('log-out', 16) ?>Log out</a>
           </div>
         <?php else: ?>
           <p>Log in to track orders and save items.</p>
@@ -173,7 +174,7 @@ $__activeCat = $_GET['slug'] ?? '';
         </button>
         <?php if ($__fxOn): ?>
         <button type="button" data-fx-toggle class="mnav-pref" aria-pressed="true">
-          <?= ui_icon('snow', 18) ?><span class="txt">Screen animation</span><span class="switch" aria-hidden="true"></span>
+          <?= ui_icon('snowflake', 18) ?><span class="txt">Screen animation</span><span class="switch" aria-hidden="true"></span>
         </button>
         <?php endif; ?>
       </div>

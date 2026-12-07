@@ -1,6 +1,6 @@
 <?php
 /**
- * Generates an order invoice as a PDF using Dompdf (LGPL-2.1, AGPL-compatible). Nothing is cached to
+ * Generates an order invoice as a PDF using Dompdf (LGPL-2.1, used as a separate library — fine alongside GPL-3.0 code). Nothing is cached to
  * disk — the PDF is rendered fresh from the database on every request, so
  * it always reflects the order's current status.
  *

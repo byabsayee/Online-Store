@@ -402,7 +402,7 @@ $sym = e(store_currency_symbol());
                 <label>Buy at least <input type="number" min="2" name="qd_min[]" value="<?= (int) $t['min_qty'] ?>" class="tier-qty"> items</label>
                 <label>and get <input type="number" min="0" step="0.01" name="qd_val[]" value="<?= e((string) $t['value']) ?>" class="tier-val"></label>
                 <select name="qd_type[]"><option value="percent" <?= $t['type'] === 'percent' ? 'selected' : '' ?>>% off each</option><option value="fixed" <?= $t['type'] === 'fixed' ? 'selected' : '' ?>><?= $sym ?> off each</option></select>
-                <button type="button" class="rm" title="Remove" data-tier-rm>×</button>
+                <button type="button" class="rm" title="Remove" data-tier-rm aria-label="Remove"><?= ui_icon('x', 16) ?></button>
               </div>
             <?php endforeach; ?>
           </div>
@@ -411,7 +411,7 @@ $sym = e(store_currency_symbol());
               <label>Buy at least <input type="number" min="2" name="qd_min[]" class="tier-qty" placeholder="3"> items</label>
               <label>and get <input type="number" min="0" step="0.01" name="qd_val[]" class="tier-val" placeholder="10"></label>
               <select name="qd_type[]"><option value="percent">% off each</option><option value="fixed"><?= $sym ?> off each</option></select>
-              <button type="button" class="rm" title="Remove" data-tier-rm>×</button>
+              <button type="button" class="rm" title="Remove" data-tier-rm aria-label="Remove"><?= ui_icon('x', 16) ?></button>
             </div>
           </template>
           <button type="button" class="btn btn-outline btn-sm" id="addTier">+ Add discount level</button>
@@ -492,7 +492,7 @@ $sym = e(store_currency_symbol());
         </div>
       </section>
       <?php if ($product): ?>
-        <a class="btn btn-outline btn-sm" style="width:100%;" href="/product.php?slug=<?= e($product['slug']) ?>" target="_blank">View on store ↗</a>
+        <a class="btn btn-outline btn-sm" style="width:100%;" href="/product.php?slug=<?= e($product['slug']) ?>" target="_blank">View on store <?= ui_icon('external-link', 14) ?></a>
       <?php endif; ?>
     </aside>
   </div>

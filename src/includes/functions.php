@@ -796,7 +796,8 @@ function theme_css(): string {
     [$p, $s, $d] = [$t['primary'], $t['secondary'], $t['dark']];
     $light = fn (string $c) => ensure_contrast($c, THEME_PAPER_LIGHT);
     $dark = fn (string $c) => ensure_contrast($c, THEME_PAPER_DARK);
-    return ":root{"
+    $starUrl = function_exists('icons_base') ? str_replace(['"', '\\', "\n", "\r"], '', icons_base()) . '/i/ui/star-filled.svg' : '';
+    return ":root{" . ($starUrl !== '' ? "--zi-star:url(\"$starUrl\");" : '')
         . "--brass:$p;--brass-dark:" . hex_shade($p, -18) . ";--brass-tint:" . hex_shade($p, 55) . ";--on-brass:" . contrast_text($p) . ";"
         . "--accent-text:" . $light($p) . ";--sage:$s;--sage-text:" . $light($s) . ";"
         . "--surface-dark:$d;--on-dark:" . contrast_text($d) . ";}"

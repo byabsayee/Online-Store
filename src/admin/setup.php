@@ -100,7 +100,7 @@ $stepNames = ['Your store', 'Look', 'Delivery & payments', 'Pages', 'Done'];
     <div class="field"><label>Currency code</label><input name="currency_code" maxlength="3" placeholder="USD" value="<?= e($_POST['currency_code'] ?? (get_setting('setup_region') === 'intl' ? store_currency_code() : '')) ?>"></div>
     <div class="field"><label>Symbol position</label><select name="currency_pos"><option value="before">Before (100)</option><option value="after">After (100 €)</option></select></div>
     <div class="field"><label>Time zone</label><select name="timezone"><?php foreach (timezone_identifiers_list() as $z): ?><option <?= $z === ($_POST['timezone'] ?? date_default_timezone_get()) ? 'selected' : '' ?>><?= e($z) ?></option><?php endforeach; ?></select></div></div></div>
-  <button class="btn btn-primary">Next →</button>
+  <button class="btn btn-primary">Next <?= ui_icon('arrow-right', 15) ?></button>
 </form></div></section>
 
 <?php elseif ($step === 2): $t = theme_settings(); ?>
@@ -109,7 +109,7 @@ $stepNames = ['Your store', 'Look', 'Delivery & payments', 'Pages', 'Done'];
   <div class="field-row"><div class="field"><label>Main colour (buttons, accents)</label><input type="color" name="theme_primary" value="<?= e($t['primary']) ?>"></div>
     <div class="field"><label>Second colour</label><input type="color" name="theme_secondary" value="<?= e($t['secondary']) ?>"></div></div>
   <p class="help">Upload your logo, favicon and share image in <a class="link" href="/admin/branding.php" target="_blank">Branding &amp; sharing</a> and choose fonts in <a class="link" href="/admin/fonts.php" target="_blank">Fonts</a> — any time, no rush. These open in a new tab so you can come back here.</p>
-  <a class="btn btn-outline" href="<?= $home ?>1">← Back</a> <button class="btn btn-primary">Next →</button>
+  <a class="btn btn-outline" href="<?= $home ?>1"><?= ui_icon('arrow-left', 15) ?> Back</a> <button class="btn btn-primary">Next <?= ui_icon('arrow-right', 15) ?></button>
 </form></div></section>
 
 <?php elseif ($step === 3): $bd = get_setting('setup_region', 'bd') === 'bd'; ?>
@@ -127,7 +127,7 @@ $stepNames = ['Your store', 'Look', 'Delivery & payments', 'Pages', 'Done'];
   <div class="field-row"><div class="field"><label class="checkbox-row" style="margin:0;"><input type="checkbox" name="pm_<?= $code ?>" value="1" <?= !empty($_POST['pm_' . $code]) ? 'checked' : '' ?>> <?= e($nm) ?></label></div>
     <div class="field"><input name="acc_<?= $code ?>" maxlength="200" placeholder="<?= $code === 'bank_transfer' ? 'Bank, account name & number' : '01XXXXXXXXX (Personal)' ?>" value="<?= e($_POST['acc_' . $code] ?? '') ?>"></div></div>
   <?php endforeach; ?>
-  <a class="btn btn-outline" href="<?= $home ?>2">← Back</a> <button class="btn btn-primary">Next →</button>
+  <a class="btn btn-outline" href="<?= $home ?>2"><?= ui_icon('arrow-left', 15) ?> Back</a> <button class="btn btn-primary">Next <?= ui_icon('arrow-right', 15) ?></button>
 </form></div></section>
 
 <?php elseif ($step === 4): ?>
@@ -137,11 +137,11 @@ $stepNames = ['Your store', 'Look', 'Delivery & payments', 'Pages', 'Done'];
   <?php foreach (site_page_defs() as $slug => $d): ?><div class="checkbox-row" style="margin-bottom:6px;"><input type="checkbox" id="pg_<?= e($slug) ?>" name="pages[]" value="<?= e($slug) ?>" checked><label for="pg_<?= e($slug) ?>" style="margin:0;font-weight:400;"><?= e($d['title']) ?></label></div><?php endforeach; ?>
   <div class="checkbox-row" style="margin:14px 0 6px;"><input type="checkbox" id="cn" name="cookie_notice" value="1"><label for="cn" style="margin:0;font-weight:400;">Show a cookie notice</label></div>
   <div class="checkbox-row" style="margin-bottom:14px;"><input type="checkbox" id="sm" name="sample" value="1"><label for="sm" style="margin:0;font-weight:400;">Add four sample products so the store doesn’t look empty (you can delete them)</label></div>
-  <a class="btn btn-outline" href="<?= $home ?>3">← Back</a> <button class="btn btn-primary">Finish setup</button>
+  <a class="btn btn-outline" href="<?= $home ?>3"><?= ui_icon('arrow-left', 15) ?> Back</a> <button class="btn btn-primary">Finish setup</button>
 </form></div></section>
 
 <?php else: ?>
-<section class="panel"><div class="panel-head"><h2>You’re set up 🎉</h2></div><div class="panel-body">
+<section class="panel"><div class="panel-head"><h2>You’re set up <?= ui_icon('party-popper', 22) ?></h2></div><div class="panel-body">
   <p>Your store is ready. A few things worth doing next:</p>
   <ul class="checklist">
     <li><a class="link" href="/admin/account.php">Change your admin password</a> (and username) if you haven’t yet</li>
@@ -153,7 +153,7 @@ $stepNames = ['Your store', 'Look', 'Delivery & payments', 'Pages', 'Done'];
     <li><a class="link" href="/admin/footer_links.php">Edit footer links</a> · <a class="link" href="/admin/partners.php">Partners page</a> · <a class="link" href="/admin/ads.php">Ads</a></li>
     <li><a class="link" href="/admin/erp.php">Link to Byabsayee accounting</a> (optional)</li>
   </ul>
-  <a class="btn btn-primary" href="/admin/index.php">Go to the dashboard</a> <a class="btn btn-outline" href="/" target="_blank">View my store ↗</a>
+  <a class="btn btn-primary" href="/admin/index.php">Go to the dashboard</a> <a class="btn btn-outline" href="/" target="_blank">View my store <?= ui_icon('external-link', 15) ?></a>
 </div></section>
 <?php endif; ?>
 <?php require __DIR__ . '/includes/footer.php'; ?>

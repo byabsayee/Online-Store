@@ -89,4 +89,4 @@ be fixed before it's public.
 ## License
 
 By contributing, you agree that your contributions will be licensed under
-the project's [AGPL-3.0 license](LICENSE).
+the project's [GPL-3.0-or-later license](LICENSE).

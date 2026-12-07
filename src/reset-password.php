@@ -30,7 +30,7 @@ require __DIR__ . '/includes/header.php';
   <div class="form-card form-narrow">
     <?php if (!$valid): ?>
       <div style="text-align:center;">
-        <div class="icon" style="color:var(--rust);"><?= ui_icon('alert', 40) ?></div>
+        <div class="icon" style="color:var(--rust);"><?= ui_icon('alert-triangle', 40) ?></div>
         <h2 style="margin:10px 0 8px;">Link invalid or expired</h2>
         <p style="color:var(--ink-soft);font-size:0.92rem;">Reset links work once and expire after an hour. Request a new one and try again.</p>
         <a class="btn btn-primary" href="/forgot-password" style="margin-top:14px;">Request a new link</a>

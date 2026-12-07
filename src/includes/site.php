@@ -8,7 +8,7 @@
  * Every value lives in the `settings` table (or its own small table), with a sensible default here.
  */
 
-/** Address of this software's public source code (AGPL-3.0 §13). Set it once to your repository; owners can change it in Admin → Footer & credits. */
+/** Address of this software's public source code (optional under the GPL — a courtesy link). Set it once to your repository; owners can change it in Admin → Footer & credits. */
 const SOURCE_CODE_URL_DEFAULT = '';
 const CREDIT_TEXT_DEFAULT = 'Made using Byabsayee';
 const CREDIT_URL_DEFAULT = 'https://byabsayee.com';
@@ -44,7 +44,6 @@ function setup_checklist(): array {
         [$pmOn > 0, 'Add a payment method besides cash on delivery', '/admin/payment_methods.php'],
         [trim($smtp['host']) !== '', 'Set up outgoing email so customers get order emails', '/admin/settings.php'],
         [order_notify_recipients() !== [], 'Get an email whenever a new order arrives', '/admin/notifications.php'],
-        [source_link() !== null, 'Set the source-code address shown in the footer (AGPL requirement)', '/admin/footer_links.php'],
     ];
 }
 
@@ -93,7 +92,7 @@ function site_credit(): ?array {
     return ['text' => $t, 'url' => preg_match('~^https?://~i', $u) ? $u : ''];
 }
 
-/** AGPL §13: a visible link to the source code of the running version. */
+/** Optional footer link to the program's source code (GPL-3.0 does not require it; owners may switch it off). */
 function source_link(): ?string {
     if (get_setting('source_link_enabled', '1') !== '1') return null;
     $u = trim((string) get_setting('source_url', (string) env_val('SOURCE_CODE_URL', SOURCE_CODE_URL_DEFAULT)));

@@ -81,7 +81,7 @@ if ($editSlug === 'home'):
     <div class="rte-bar" role="toolbar" aria-label="Formatting">
       <button type="button" data-cmd="bold"><b>B</b></button><button type="button" data-cmd="italic"><i>I</i></button><button type="button" data-cmd="underline"><u>U</u></button>
       <button type="button" data-block="h2">Heading</button><button type="button" data-block="h3">Subheading</button><button type="button" data-block="p">Paragraph</button>
-      <button type="button" data-cmd="insertUnorderedList">• List</button><button type="button" data-cmd="insertOrderedList">1. List</button>
+      <button type="button" data-cmd="insertUnorderedList" title="Bulleted list"><?= ui_icon('list', 15) ?> List</button><button type="button" data-cmd="insertOrderedList" title="Numbered list"><?= ui_icon('list-ordered', 15) ?> List</button>
       <button type="button" data-link>Link</button><button type="button" data-cmd="removeFormat">Clear</button>
     </div>
     <div id="rte" class="rte prose" contenteditable="true"><?= $body ?></div>

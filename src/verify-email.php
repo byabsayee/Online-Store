@@ -23,7 +23,7 @@ require __DIR__ . '/includes/header.php';
       <p>This email address was already confirmed.</p>
       <a class="btn btn-primary" href="<?= is_logged_in() ? '/account' : '/login' ?>">Continue</a>
     <?php else: ?>
-      <div class="icon"><?= ui_icon('alert', 40) ?></div>
+      <div class="icon"><?= ui_icon('alert-triangle', 40) ?></div>
       <h2>Link invalid or expired</h2>
       <p>This verification link isn't valid. If you're logged in, you can request a new one from your account page.</p>
       <a class="btn btn-primary" href="<?= is_logged_in() ? '/account' : '/login' ?>">Go to <?= is_logged_in() ? 'account' : 'login' ?></a>

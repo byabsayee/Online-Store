@@ -209,7 +209,7 @@ require __DIR__ . '/includes/header.php';
     </div>
 
     <div class="wish-line" data-wish-count="<?= (int) $product['id'] ?>"<?= $wishCount < 1 ? ' hidden' : '' ?>>
-      <svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor" aria-hidden="true"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.6l-1-1a5.5 5.5 0 0 0-7.8 7.8l1 1L12 21l7.8-7.6 1-1a5.5 5.5 0 0 0 0-7.8z"/></svg>
+      <?= ui_icon('heart-filled', 15) ?>
       <span><strong data-wish-num><?= (int) $wishCount ?></strong> <span data-wish-word><?= $wishCount === 1 ? 'person has' : 'people have' ?></span> this in their wishlist</span>
     </div>
 
@@ -269,7 +269,7 @@ require __DIR__ . '/includes/header.php';
         <div class="product-actions">
           <button type="submit" class="btn btn-primary" id="addCartBtn" <?= $variants ? 'disabled' : '' ?>><?= (!$variants && $isPreorder) ? 'Pre-order' : 'Add to cart' ?></button>
           <button type="button" class="btn btn-outline js-fav-toggle <?= $isFav ? 'active' : '' ?>" data-product-id="<?= (int)$product['id'] ?>" data-off-label="Save for later">
-            <?= ui_icon('heart', 18) ?><span class="fav-label"><?= $isFav ? 'Saved' : 'Save for later' ?></span>
+            <?= ui_icon($isFav ? 'heart-filled' : 'heart', 18) ?><span class="fav-label"><?= $isFav ? 'Saved' : 'Save for later' ?></span>
           </button>
         </div>
       </form>
@@ -277,7 +277,7 @@ require __DIR__ . '/includes/header.php';
       <div class="product-actions">
         <button class="btn btn-primary" disabled>Out of stock</button>
         <button type="button" class="btn btn-outline js-fav-toggle <?= $isFav ? 'active' : '' ?>" data-product-id="<?= (int)$product['id'] ?>" data-off-label="Notify me / save">
-          <?= ui_icon('heart', 18) ?><span class="fav-label"><?= $isFav ? 'Saved' : 'Notify me / save' ?></span>
+          <?= ui_icon($isFav ? 'heart-filled' : 'heart', 18) ?><span class="fav-label"><?= $isFav ? 'Saved' : 'Notify me / save' ?></span>
         </button>
       </div>
     <?php endif; ?>
@@ -340,7 +340,7 @@ require __DIR__ . '/includes/header.php';
           <div class="rs-count"><?= (int) $reviewSummary['count'] ?> review<?= $reviewSummary['count'] === 1 ? '' : 's' ?></div>
           <div class="rs-bars">
             <?php foreach ($reviewSummary['dist'] as $star => $n): $pct = $reviewSummary['count'] ? round($n / $reviewSummary['count'] * 100) : 0; ?>
-              <div class="rs-bar"><span class="rs-star"><?= (int) $star ?> <?= ui_icon('star', 11) ?></span><span class="rs-track"><span style="width:<?= (int) $pct ?>%"></span></span><span class="rs-n"><?= (int) $n ?></span></div>
+              <div class="rs-bar"><span class="rs-star"><?= (int) $star ?> <?= ui_icon('star-filled', 11) ?></span><span class="rs-track"><span style="width:<?= (int) $pct ?>%"></span></span><span class="rs-n"><?= (int) $n ?></span></div>
             <?php endforeach; ?>
           </div>
         <?php else: ?>

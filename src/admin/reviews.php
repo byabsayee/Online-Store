@@ -69,7 +69,7 @@ require __DIR__ . '/includes/header.php';
 <div class="stat-grid stat-grid-3">
   <div class="stat-card"><div class="label">Published</div><div class="value"><?= (int) ($counts['published'] ?? 0) ?></div></div>
   <div class="stat-card"><div class="label">Hidden</div><div class="value"><?= (int) ($counts['hidden'] ?? 0) ?></div></div>
-  <div class="stat-card"><div class="label">Average rating</div><div class="value"><?= $avgAll !== null && $avgAll !== false ? e(number_format((float) $avgAll, 1)) . ' ' . ui_icon('star', 15) : '—' ?></div></div>
+  <div class="stat-card"><div class="label">Average rating</div><div class="value"><?= $avgAll !== null && $avgAll !== false ? e(number_format((float) $avgAll, 1)) . ' ' . ui_icon('star-filled', 15) : '—' ?></div></div>
 </div>
 
 <div class="panel">
@@ -78,7 +78,7 @@ require __DIR__ . '/includes/header.php';
 
   <form class="toolbar" method="get">
     <div class="search">
-      <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>
+      <i class="zi zi-search" aria-hidden="true"></i>
       <input type="search" name="q" value="<?= e($q) ?>" placeholder="Search product, customer or text…" aria-label="Search reviews">
     </div>
     <select name="stars" aria-label="Rating">

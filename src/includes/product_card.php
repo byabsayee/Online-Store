@@ -17,12 +17,12 @@ $__backorder = $__stock <= 0 && !$__preorder && !empty($p['allow_backorder']);
       <img src="<?= e(product_image_src($p['image_main'])) ?>" alt="<?= e($p['name']) ?>" loading="lazy">
     </a>
     <button class="fav-btn js-fav-toggle <?= $__isFav ? 'active' : '' ?>" data-product-id="<?= (int)$p['id'] ?>" aria-label="Save to wishlist" type="button">
-      <svg viewBox="0 0 24 24" width="17" height="17" fill="<?= $__isFav ? 'currentColor' : 'none' ?>" stroke="currentColor" stroke-width="2"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.6l-1-1a5.5 5.5 0 0 0-7.8 7.8l1 1L12 21l7.8-7.6 1-1a5.5 5.5 0 0 0 0-7.8z"/></svg>
+      <?= ui_icon($__isFav ? 'heart-filled' : 'heart', 17) ?>
     </button>
     <?php if ($__onSale): ?><span class="sale-flag"><?= e(sale_badge_label($p) ?? 'Sale') ?></span><?php endif; ?>
     <?php if ($__preorder): ?><span class="out-flag" style="background:var(--brass, #a8823c);">Pre-order</span><?php elseif ($__stock <= 0 && !$__backorder): ?><span class="out-flag">Out of stock</span><?php endif; ?>
     <?php if (!empty($p['youtube_url'])): ?>
-      <span class="video-flag" title="Video available"><svg viewBox="0 0 24 24" fill="#fff"><path d="M8 5v14l11-7z"/></svg></span>
+      <span class="video-flag" title="Video available"><?= ui_icon('play', 12) ?></span>
     <?php endif; ?>
   </div>
   <div class="body">
@@ -35,7 +35,7 @@ $__backorder = $__stock <= 0 && !$__preorder && !empty($p['allow_backorder']);
     <?php if ((int) ($p['review_count'] ?? 0) > 0 || (int) ($p['wish_count'] ?? 0) > 0): ?>
     <div class="card-social">
       <?php if ((int) ($p['review_count'] ?? 0) > 0): ?><span class="cs-rating" title="<?= e(number_format((float) $p['review_avg'], 1)) ?> out of 5"><?= stars_html((float) $p['review_avg']) ?><span>(<?= (int) $p['review_count'] ?>)</span></span><?php endif; ?>
-      <?php if ((int) ($p['wish_count'] ?? 0) > 0): ?><span class="cs-wish" title="Saved to <?= (int) $p['wish_count'] ?> wishlist<?= (int) $p['wish_count'] === 1 ? '' : 's' ?>"><svg viewBox="0 0 24 24" width="12" height="12" fill="currentColor" aria-hidden="true"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.6l-1-1a5.5 5.5 0 0 0-7.8 7.8l1 1L12 21l7.8-7.6 1-1a5.5 5.5 0 0 0 0-7.8z"/></svg><?= (int) $p['wish_count'] ?></span><?php endif; ?>
+      <?php if ((int) ($p['wish_count'] ?? 0) > 0): ?><span class="cs-wish" title="Saved to <?= (int) $p['wish_count'] ?> wishlist<?= (int) $p['wish_count'] === 1 ? '' : 's' ?>"><?= ui_icon('heart-filled', 12) ?><?= (int) $p['wish_count'] ?></span><?php endif; ?>
     </div>
     <?php endif; ?>
   </div>

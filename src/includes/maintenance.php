@@ -56,6 +56,7 @@ try { $socials = store_socials(); $wa = $socials['whatsapp']['url'] ?? ''; } cat
 <meta name="robots" content="noindex, nofollow">
 <title><?= e($m['title']) ?> — <?= e($name) ?></title>
 <?= function_exists('brand_head_icons') ? brand_head_icons() : '' ?>
+<?= function_exists('icons_head_tag') ? icons_head_tag() : '' ?>
 <?= function_exists('font_head_html') ? font_head_html() : '' ?>
 <style>
 :root { --bg:#f1f0ea; --card:#ffffff; --ink:#20293b; --ink-soft:#4a5670; --line:#dedbd0; --accent:<?= e($primary) ?>; --on-accent:<?= e($onPrimary) ?>; }
@@ -69,7 +70,7 @@ body { margin: 0; min-height: 100vh; min-height: 100dvh; display: flex; align-it
 @media (prefers-color-scheme: dark) { .logo-d { display: block; } .logo-l.has-dark { display: none; } .logo-l.plate { background: #fff; padding: 8px 12px; border-radius: 10px; } }
 .store { font-family: var(--font-title, Georgia, "Times New Roman", serif); font-size: 1.3rem; font-weight: 700; margin: 0 0 22px; }
 .icon { width: 76px; height: 76px; margin: 0 auto 20px; border-radius: 50%; display: flex; align-items: center; justify-content: center; background: var(--accent); color: var(--on-accent); }
-.icon svg { width: 38px; height: 38px; }
+.icon .zi { width: 38px; height: 38px; display: block; }
 h1 { font-family: var(--font-display, Georgia, "Times New Roman", serif); font-size: clamp(1.6rem, 6vw, 2.1rem); line-height: 1.15; margin: 0 0 12px; }
 p { margin: 0 0 16px; color: var(--ink-soft); font-size: 1.02rem; white-space: pre-line; }
 .eta { display: inline-block; margin: 2px 0 6px; padding: 7px 16px; border-radius: 999px; border: 1px solid var(--line); font-weight: 600; font-size: .92rem; color: var(--ink); }
@@ -82,7 +83,7 @@ p { margin: 0 0 16px; color: var(--ink-soft); font-size: 1.02rem; white-space: p
 <?php if ($preview): ?><div class="preview">Preview only — visitors will see this page while maintenance mode is on. <a href="/admin/maintenance.php" style="color:#fff;text-decoration:underline;">Back to settings</a></div><?php endif; ?>
 <main class="card">
   <?php if ($logoLight): ?><img class="logo logo-l <?= $logoDark ? 'has-dark' : 'plate' ?>" src="<?= e($logoLight) ?>" alt="<?= e($name) ?>"><?php if ($logoDark): ?><img class="logo logo-d" src="<?= e($logoDark) ?>" alt="<?= e($name) ?>"><?php endif; ?><?php else: ?><div class="store"><?= e($name) ?></div><?php endif; ?>
-  <div class="icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg></div>
+  <div class="icon" aria-hidden="true"><i class="zi zi-wrench"></i></div>
   <h1><?= e($m['title']) ?></h1>
   <p><?= e($m['message']) ?></p>
   <?php if ($m['eta'] !== ''): ?><div class="eta"><?= e($m['eta']) ?></div><?php endif; ?>

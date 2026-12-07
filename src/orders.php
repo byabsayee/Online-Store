@@ -67,7 +67,7 @@ require __DIR__ . '/includes/header.php';
   <div>
     <?php if (!$orders): ?>
       <div class="empty-state">
-        <div class="icon"><?= ui_icon('box', 40) ?></div>
+        <div class="icon"><?= ui_icon('package', 40) ?></div>
         <h2>No orders yet</h2>
         <p>Once you place an order, it'll show up here.</p>
         <a class="btn btn-primary" href="/">Start shopping</a>

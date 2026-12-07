@@ -82,7 +82,7 @@ require __DIR__ . '/includes/header.php';
 
   <form class="toolbar" method="get">
     <div class="search">
-      <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>
+      <i class="zi zi-search" aria-hidden="true"></i>
       <input type="search" name="q" value="<?= e($q) ?>" placeholder="Search name, SKU, tag or category…" aria-label="Search products">
     </div>
     <select name="cat" aria-label="Category" onchange="this.form.submit()">
@@ -112,7 +112,7 @@ require __DIR__ . '/includes/header.php';
           <td><img class="thumb" src="<?= e(product_image_src($p['image_main'])) ?>" alt="" loading="lazy"></td>
           <td class="name-cell">
             <a class="title" href="/admin/product_form.php?id=<?= (int) $p['id'] ?>"><?= hl($p['name'], $q) ?></a>
-            <div class="meta"><?= $p['sku'] ? hl($p['sku'], $q) : 'no SKU' ?><?= $p['variant_count'] ? ' · ' . (int) $p['variant_count'] . ' variants' : '' ?><?= $p['is_featured'] ? ' · ' . ui_icon('star', 12) . ' featured' : '' ?><?= $p['is_preorder'] ? ' · pre-order' : '' ?></div>
+            <div class="meta"><?= $p['sku'] ? hl($p['sku'], $q) : 'no SKU' ?><?= $p['variant_count'] ? ' · ' . (int) $p['variant_count'] . ' variants' : '' ?><?= $p['is_featured'] ? ' · ' . ui_icon('star-filled', 12) . ' featured' : '' ?><?= $p['is_preorder'] ? ' · pre-order' : '' ?></div>
           </td>
           <td><?= e($p['category_name'] ?? '—') ?></td>
           <td class="mono"><?= e(money((float) $p['price'])) ?><?php if ($p['compare_price']): ?><div class="muted small" style="text-decoration:line-through;"><?= e(money((float) $p['compare_price'])) ?></div><?php endif; ?></td>
@@ -123,7 +123,7 @@ require __DIR__ . '/includes/header.php';
           <td class="actions">
             <span class="btn-group">
               <a href="/admin/product_form.php?id=<?= (int) $p['id'] ?>" class="btn btn-outline btn-sm">Edit</a>
-              <a href="/product.php?slug=<?= e($p['slug']) ?>" target="_blank" class="btn btn-outline btn-sm" title="View on store">↗</a>
+              <a href="/product.php?slug=<?= e($p['slug']) ?>" target="_blank" class="btn btn-outline btn-sm" title="View on store" aria-label="View on store"><?= ui_icon('external-link', 15) ?></a>
               <?php if (!empty($p['archived_at'])): ?>
                 <form method="post" action="/admin/product_restore.php" style="display:inline;"><?= csrf_field() ?><input type="hidden" name="id" value="<?= (int) $p['id'] ?>"><button class="btn btn-outline btn-sm" type="submit">Restore</button></form>
               <?php else: ?>

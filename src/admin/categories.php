@@ -41,7 +41,7 @@ require __DIR__ . '/includes/header.php';
       <?php foreach ($categories as $c): ?>
         <tr>
           <td><img class="thumb" src="<?= e(product_image_src($c['image'])) ?>" alt=""></td>
-          <td><?php if ($c['depth'] > 0): ?><span style="color:var(--ink-faint);" aria-hidden="true"><?= str_repeat('&nbsp;&nbsp;&nbsp;', $c['depth']) ?>↳ </span><?php endif; ?><?= e($c['name']) ?></td>
+          <td><?php if ($c['depth'] > 0): ?><span style="color:var(--ink-faint);" aria-hidden="true"><?= str_repeat('&nbsp;&nbsp;&nbsp;', $c['depth']) ?><?= ui_icon('corner-down-right', 14) ?> </span><?php endif; ?><?= e($c['name']) ?></td>
           <td class="mono"><?= e($c['slug']) ?></td>
           <td><?= (int)$c['product_count'] ?></td>
           <td><?= $c['is_active'] ? '<span class="pill pill-sage">Active</span>' : '<span class="pill pill-ink">Hidden</span>' ?></td>

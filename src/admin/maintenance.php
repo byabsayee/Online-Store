@@ -64,7 +64,7 @@ require __DIR__ . '/includes/header.php';
   </div>
   <div class="panel-foot">
     <button class="btn btn-primary" type="submit">Save</button>
-    <a class="btn btn-outline" href="/?__maint_preview=1" target="_blank" rel="noopener">Preview the page ↗</a>
+    <a class="btn btn-outline" href="/?__maint_preview=1" target="_blank" rel="noopener">Preview the page <?= ui_icon('external-link', 15) ?></a>
     <span class="muted small">Preview shows the last <em>saved</em> text.</span>
   </div>
 </form>

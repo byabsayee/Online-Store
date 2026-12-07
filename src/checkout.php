@@ -4,6 +4,8 @@ require_once __DIR__ . '/includes/auth.php';
 
 $totals = cart_totals();
 if (!$totals['items']) {
+    // A double-clicked "Place order": the first request already placed the order and emptied the cart.
+    if ($_SERVER['REQUEST_METHOD'] === 'POST' && !empty($_SESSION['last_order_number']) && time() - (int) ($_SESSION['last_order_at'] ?? 0) < 90) redirect('/order-success');
     redirect('/cart');
 }
 
@@ -73,7 +75,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         if ($payTxn === '' || !preg_match('/^[A-Za-z0-9._-]{4,60}$/', $payTxn)) $errors[] = 'Enter the transaction ID of your ' . $pmChosen['name'] . ' payment (letters and digits only).';
     }
     if ($pmChosen['kind'] === 'cod' || empty($pmChosen['ask_txn'])) { $paySender = ''; $payTxn = ''; }
-    $deliveryArea = isset(delivery_zones()[$_POST['delivery_area'] ?? '']) ? $_POST['delivery_area'] : 'inside_dhaka';
+    $__daPosted = $_POST['delivery_area'] ?? '';
+    $deliveryArea = (is_string($__daPosted) && isset(delivery_zones()[$__daPosted])) ? $__daPosted : 'inside_dhaka';
     $saveAddress = !empty($_POST['save_address']);
 
     if ($name === '' || strlen($name) < 2) $errors[] = 'Please enter the recipient\'s full name.';
@@ -185,6 +188,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             cart_clear();
             coupon_session_clear();
             $_SESSION['last_order_number'] = $orderNumber;
+            $_SESSION['last_order_at'] = time();
             if (!$__user) guest_order_grant($orderNumber);
             $placedOrderId = (int) $orderId;
         } catch (Throwable $e) {
@@ -284,7 +288,7 @@ require __DIR__ . '/includes/header.php';
 
       <div class="field">
         <label>Delivery area</label>
-        <?php $__zsel = $_POST['delivery_area'] ?? 'inside_dhaka'; if (!isset(delivery_zones()[$__zsel])) $__zsel = 'inside_dhaka'; ?>
+        <?php $__zsel = $_POST['delivery_area'] ?? 'inside_dhaka'; if (!is_string($__zsel) || !isset(delivery_zones()[$__zsel])) $__zsel = 'inside_dhaka'; ?>
         <?php foreach (delivery_zones() as $__zc => $__zl): $__zfee = $__free ? 0.0 : shipping_fee_for_area($__zc, $totals['weight_grams']); ?>
         <label class="radio-option">
           <input type="radio" name="delivery_area" value="<?= e($__zc) ?>" data-fee="<?= e((string) $__zfee) ?>" <?= $__zsel === $__zc ? 'checked' : '' ?>>

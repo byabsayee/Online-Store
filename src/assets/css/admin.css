@@ -30,7 +30,7 @@ code { font-family: var(--font-mono); font-size: 0.85em; background: rgba(0,0,0,
 .admin-sidebar .brand .mark { width: 30px; height: 30px; border-radius: 50%; background: color-mix(in srgb, var(--on-dark) 14%, transparent); display: inline-flex; align-items: center; justify-content: center; font-size: 0.9rem; flex-shrink: 0; }
 .admin-sidebar nav { display: flex; flex-direction: column; gap: 2px; }
 .admin-sidebar nav a { display: flex; align-items: center; gap: 10px; padding: 9px 12px; border-radius: 7px; font-size: 0.88rem; font-weight: 600; }
-.admin-sidebar nav a .ico svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; display: block; }
+.admin-sidebar nav a .ico .zi { font-size: 17px; display: block; }
 .admin-sidebar nav a:hover { background: color-mix(in srgb, var(--on-dark) 10%, transparent); color: var(--on-dark); }
 .admin-sidebar nav a.active { background: var(--brass); color: var(--on-brass); }
 .admin-sidebar .section-label { font-family: var(--font-mono); font-size: 0.64rem; text-transform: uppercase; letter-spacing: 0.09em; color: color-mix(in srgb, var(--on-dark) 45%, transparent); margin: 18px 12px 6px; }
@@ -147,7 +147,7 @@ table.admin-table td.actions { white-space: nowrap; text-align: right; }
 /* -------------------------------------------------------- toolbar/filter --- */
 .toolbar { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; padding: 14px 20px; border-bottom: 1px solid var(--line); }
 .toolbar .search { position: relative; flex: 1 1 260px; max-width: 440px; }
-.toolbar .search svg { position: absolute; left: 11px; top: 50%; transform: translateY(-50%); width: 16px; height: 16px; stroke: var(--ink-faint); fill: none; stroke-width: 2; pointer-events: none; }
+.toolbar .search .zi { position: absolute; left: 11px; top: 50%; transform: translateY(-50%); font-size: 16px; color: var(--ink-faint); pointer-events: none; }
 .toolbar .search input { width: 100%; padding: 9px 12px 9px 34px; border: 1px solid var(--line); border-radius: 6px; font-family: inherit; font-size: 0.88rem; background: #fff; }
 .toolbar .search input:focus { outline: 2px solid color-mix(in srgb, var(--brass) 55%, transparent); border-color: var(--brass); }
 .toolbar select { padding: 9px 10px; border: 1px solid var(--line); border-radius: 6px; background: #fff; font-family: inherit; font-size: 0.86rem; }
@@ -299,11 +299,10 @@ mark.hit { background: color-mix(in srgb, var(--brass) 30%, transparent); color:
 /* ==========================================================================
    Phase 5: activity log, order timeline attribution, stars, log/coupon bits
    ========================================================================== */
-.stars { display: inline-block; font-size: 14px; line-height: 1; white-space: nowrap; vertical-align: -2px; }
-.stars::before {
-  content: "\2605\2605\2605\2605\2605";
+.stars {
+  display: inline-block; width: 5em; height: 1em; font-size: 14px; line-height: 1; vertical-align: -2px;
   background: linear-gradient(90deg, #e0a526 calc(var(--rating, 0) / 5 * 100%), rgba(32,41,59,.2) calc(var(--rating, 0) / 5 * 100%));
-  -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; color: transparent;
+  -webkit-mask: var(--zi-star) 0 0 / 1em 1em repeat-x; mask: var(--zi-star) 0 0 / 1em 1em repeat-x;
 }
 
 .timeline .tl-by { margin-top: 2px; font-size: 0.82rem; color: var(--ink-soft); }
@@ -447,3 +446,8 @@ details.more[open] > summary::before { content: '−'; }
 .tier-row select { padding: 7px 9px; border: 1px solid var(--line); border-radius: 6px; font: inherit; }
 .tier-row .rm { border: 0; background: transparent; cursor: pointer; font-size: 1.1rem; color: var(--ink-faint); }
 #addTier { margin-top: 12px; }
+
+/* Icons from the TechZeeLand Icons service */
+.zi { flex-shrink: 0; vertical-align: -0.15em; }
+.opt-row .rm, .tier-row .rm, .extra-rm { display: inline-flex; align-items: center; justify-content: center; padding: 0; }
+.btn .zi, .link .zi { vertical-align: -0.15em; }

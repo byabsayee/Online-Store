@@ -25,6 +25,7 @@ if ($error === '' || $error === null) { $__fl = flash_get(); if ($__fl) $error =
 <meta name="robots" content="noindex, nofollow">
 <title>Admin login · <?= e(store_name()) ?></title>
 <?= brand_head_icons() ?>
+<?= icons_head_tag() ?>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:wght@600;700&family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/assets/css/admin.css">
@@ -32,7 +33,7 @@ if ($error === '' || $error === null) { $__fl = flash_get(); if ($__fl) $error =
 <body>
 <div class="login-shell">
   <div class="login-card">
-    <span class="brand"><?= brand_logo() ? '<img src="' . e(brand_logo()) . '" alt="' . e(store_name()) . '" class="login-logo">' : ui_icon('gear', 20) . ' ' . e(store_name()) ?></span>
+    <span class="brand"><?= brand_logo() ? '<img src="' . e(brand_logo()) . '" alt="' . e(store_name()) . '" class="login-logo">' : ui_icon('settings', 20) . ' ' . e(store_name()) ?></span>
     <div class="sub">Admin portal</div>
     <?php if ($error): ?><div class="alert alert-error"><?= e($error) ?></div><?php endif; ?>
     <form method="post">

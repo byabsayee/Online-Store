@@ -15,7 +15,7 @@ require __DIR__ . '/includes/header.php';
 <div class="wrap">
 <?php if (!$totals['items']): ?>
   <div class="empty-state">
-    <div class="icon"><?= ui_icon('cart', 22) ?></div>
+    <div class="icon"><?= ui_icon('shopping-cart', 22) ?></div>
     <h2>Your cart is empty</h2>
     <p>Looks like you haven't added anything yet.</p>
     <a class="btn btn-primary" href="/">Start shopping</a>
@@ -51,7 +51,7 @@ require __DIR__ . '/includes/header.php';
         </div>
       <?php endforeach; ?>
       <div style="padding-top:18px;">
-        <a href="/" class="btn btn-outline btn-sm">← Continue shopping</a>
+        <a href="/" class="btn btn-outline btn-sm"><?= ui_icon('arrow-left', 16) ?> Continue shopping</a>
       </div>
     </div>
 

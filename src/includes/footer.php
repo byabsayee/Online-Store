@@ -20,7 +20,7 @@ $__assetV = $__assetV ?? fn (string $f) => (int) @filemtime(__DIR__ . '/../asset
       <div>
         <h4>Contact</h4>
         <ul class="footer-contact">
-          <?php foreach (store_addresses() as $__ad): ?><li><?= ui_icon('pin', 16) ?><span><?= contact_label_html($__ad['label']) ?><?= nl2br(e($__ad['text'])) ?><?= map_link_html($__ad['map']) ?></span></li><?php endforeach; ?>
+          <?php foreach (store_addresses() as $__ad): ?><li><?= ui_icon('map-pin', 16) ?><span><?= contact_label_html($__ad['label']) ?><?= nl2br(e($__ad['text'])) ?><?= map_link_html($__ad['map']) ?></span></li><?php endforeach; ?>
           <?php foreach (store_phone_entries() as $__pe): ?><li><?= ui_icon('phone', 16) ?><span><?= contact_label_html($__pe['label']) ?><a href="<?= e(tel_href($__pe['number'])) ?>"><?= e($__pe['number']) ?></a></span></li><?php endforeach; ?>
           <?php foreach (store_emails() as $__em): ?><li><?= ui_icon('mail', 16) ?><span><?= contact_label_html($__em['label']) ?><a href="mailto:<?= e($__em['email']) ?>"><?= e($__em['email']) ?></a></span></li><?php endforeach; ?>
         </ul>
@@ -60,7 +60,7 @@ $__cur = fn (string $k) => !empty($__tabActive[$k]) ? ' active" aria-current="pa
 <nav class="tabbar" aria-label="Quick navigation">
   <a href="/" class="tab<?= $__cur('home') ?>"><?= ui_icon('home', 22) ?><span>Home</span></a>
   <button type="button" class="tab<?= $__cur('search') ?>" data-open-search><?= ui_icon('search', 22) ?><span>Search</span></button>
-  <a href="/cart" class="tab<?= $__cur('cart') ?>"><?= ui_icon('cart', 22) ?><span>Cart</span><span class="badge" data-cart-badge<?= $__cartCount > 0 ? '' : ' hidden' ?>><?= (int) $__cartCount ?></span></a>
+  <a href="/cart" class="tab<?= $__cur('cart') ?>"><?= ui_icon('shopping-cart', 22) ?><span>Cart</span><span class="badge" data-cart-badge<?= $__cartCount > 0 ? '' : ' hidden' ?>><?= (int) $__cartCount ?></span></a>
   <a href="<?= $__user ? '/wishlist' : '/login' ?>" class="tab<?= $__cur('saved') ?>"><?= ui_icon('heart', 22) ?><span>Saved</span></a>
   <a href="<?= $__user ? '/account' : '/login' ?>" class="tab<?= $__cur('account') ?>"><?= ui_icon('user', 22) ?><span><?= $__user ? 'Account' : 'Log in' ?></span></a>
 </nav>

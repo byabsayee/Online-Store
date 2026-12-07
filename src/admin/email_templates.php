@@ -67,7 +67,7 @@ if ($key !== ''):
     [$pSubject, $pHtml] = email_render($key, email_sample_vars($key));
     $testTo = order_notify_recipients()[0] ?? store_info()['email'];
 ?>
-<p><a class="link" href="/admin/email_templates.php">← All emails</a></p>
+<p><a class="link" href="/admin/email_templates.php"><?= ui_icon('arrow-left', 14) ?> All emails</a></p>
 <div class="two-col" style="display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:18px;align-items:start;">
 <section class="panel"><div class="panel-head"><h2><?= e($d['label']) ?></h2><span class="muted small">To: <?= e($d['to']) ?> · <?= e($d['when']) ?></span></div><div class="panel-body">
 <form method="post" id="tplForm"><?= csrf_field() ?><input type="hidden" name="key" value="<?= e($key) ?>"><input type="hidden" name="action" value="save">
@@ -78,7 +78,7 @@ if ($key !== ''):
     <div class="rte-bar" role="toolbar" aria-label="Formatting">
       <button type="button" data-cmd="bold"><b>B</b></button><button type="button" data-cmd="italic"><i>I</i></button><button type="button" data-cmd="underline"><u>U</u></button>
       <button type="button" data-block="h3">Subheading</button><button type="button" data-block="p">Paragraph</button>
-      <button type="button" data-cmd="insertUnorderedList">• List</button><button type="button" data-link>Link</button><button type="button" data-cmd="removeFormat">Clear</button>
+      <button type="button" data-cmd="insertUnorderedList" title="Bulleted list"><?= ui_icon('list', 15) ?> List</button><button type="button" data-link>Link</button><button type="button" data-cmd="removeFormat">Clear</button>
     </div>
     <div id="rte" class="rte prose" contenteditable="true"><?= $cur['body'] ?></div>
     <textarea name="body_html" id="body_html" hidden></textarea>
