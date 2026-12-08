@@ -28,3 +28,6 @@
 
 ### Hardening
 * `Permissions-Policy` header (camera, microphone, geolocation, payment off).
+
+### Build fix
+* `composer.json`: PHPMailer constraint widened to `^6.9 || ^7.0`. Composer blocked every 6.9–6.12 release because of published security advisories, so the Docker build failed; it now resolves to a release without advisories.

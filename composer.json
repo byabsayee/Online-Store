@@ -5,7 +5,7 @@
     "license": "GPL-3.0-or-later",
     "require": {
         "php": ">=8.1",
-        "phpmailer/phpmailer": "^6.9",
+        "phpmailer/phpmailer": "^6.9 || ^7.0",
         "dompdf/dompdf": "^3.0"
     },
     "config": {
